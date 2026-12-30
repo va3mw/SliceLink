@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"syscall"
 	"unsafe"
+
+	"github.com/va3mw/SliceLink/internal/firewall"
 )
 
 var (
@@ -75,10 +77,10 @@ func runElevated(exe string, args ...string) (uint32, error) {
 		if errors.Is(err, errorCancelled) {
 			return 0, errElevationCancelled
 		}
-		return 0, fmt.Errorf("could not start the elevated installer: %w", err)
+		return 0, fmt.Errorf("could not start SliceLink as administrator: %w", err)
 	}
 	if info.hProcess == 0 {
-		return 0, errors.New("the elevated installer did not start")
+		return 0, errors.New("SliceLink did not start as administrator")
 	}
 	defer syscall.CloseHandle(info.hProcess)
 	if _, err := syscall.WaitForSingleObject(info.hProcess, syscall.INFINITE); err != nil {
@@ -108,32 +110,61 @@ func deleteAtReboot(path string) {
 // SliceLink.exe -elevated-install <src> <dst> <result file>.
 const elevatedInstallFlag = "-elevated-install"
 
+// firewallFlag runs SliceLink as an administrator to add its firewall rule:
+// SliceLink.exe -elevated-firewall <result file>. The rule is always for the
+// exe itself.
+const firewallFlag = "-elevated-firewall"
+
 // installElevated runs installTo(src, dst) in an elevated copy of the
 // running exe and reports its error, if any.
-func installElevated(src, dst string) error {
+func installElevated(src, dst string) error { return selfElevated(elevatedInstallFlag, src, dst) }
+
+// allowElevated adds the firewall rule in an elevated copy of the running exe.
+func allowElevated() error { return selfElevated(firewallFlag) }
+
+// selfElevated runs the exe itself as an administrator and returns the error
+// it left in a result file, if any.
+func selfElevated(args ...string) error {
 	self, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	f, err := os.CreateTemp("", "SliceLink-install-*.txt")
+	f, err := os.CreateTemp("", "SliceLink-result-*.txt")
 	if err != nil {
 		return err
 	}
 	result := f.Name()
 	f.Close()
 	defer os.Remove(result)
-	code, err := runElevated(self, elevatedInstallFlag, src, dst, result)
+	code, err := runElevated(self, append(args, result)...)
 	if err != nil {
 		return err
 	}
 	if code != 0 {
 		msg, _ := os.ReadFile(result)
 		if len(msg) == 0 {
-			msg = []byte(fmt.Sprintf("the elevated installer exited with code %d", code))
+			msg = []byte(fmt.Sprintf("SliceLink as administrator exited with code %d", code))
 		}
 		return errors.New(string(msg))
 	}
 	return nil
+}
+
+// runElevatedFirewall is the elevated side of allowElevated. It returns the
+// process exit code.
+func runElevatedFirewall(args []string) int {
+	if len(args) != 1 {
+		return 2
+	}
+	exe, err := os.Executable()
+	if err == nil {
+		err = firewall.Allow(exe)
+	}
+	if err != nil {
+		os.WriteFile(args[0], []byte(err.Error()), 0o644)
+		return 1
+	}
+	return 0
 }
 
 // runElevatedInstall is the elevated side of installElevated. It returns the

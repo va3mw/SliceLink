@@ -56,8 +56,19 @@ If the PC's firewall is on, it must let SliceLink accept connections, or the Mor
 can't reach it. **You don't need to turn the firewall off.**
 
 **Windows Firewall** normally asks the first time you turn on the local gateway. Tick
-**Private networks** only and click **Allow access**. If it didn't ask, or you clicked
-Cancel:
+**Private networks** only and click **Allow access**.
+
+If it didn't ask, or you clicked Cancel, SliceLink says so in red under **Local
+gateway**. Click **Allow through firewall** and give Windows permission. This adds a
+rule named SliceLink that lets devices on your local network connect to SliceLink, and
+only on private networks. If a Windows rule was blocking SliceLink, it is switched off.
+SliceLink never changes the firewall unless you click that button.
+
+If Windows treats your own network as public, SliceLink offers **Open network settings**
+instead. Open the properties of the network you use, change its type to **Private
+network**, then come back to SliceLink.
+
+To do it by hand:
 
 1. Open **Windows Security > Firewall & network protection > Allow an app through
    firewall** and click **Change settings**.
@@ -70,7 +81,7 @@ Cancel:
 Windows remembers this for each program file, so it can ask again after you install
 SliceLink or run a newer download.
 
-**Another firewall or security program:** allow incoming connections to SliceLink from
+**Another firewall or security program**, which SliceLink can't check: allow incoming connections to SliceLink from
 your local network, on TCP and UDP, for each port in the client list (4992 for the
 first). Apps that use audio or a panadapter also need UDP 4991 to 4993.
 
@@ -146,7 +157,8 @@ also use:
   the same place. Windows asks for permission if SliceLink is installed.
 
 To remove SliceLink, sign out and close it, then delete `C:\Program Files\SliceLink`,
-its shortcuts and `%APPDATA%\SliceLink`, which holds its settings and logs.
+its shortcuts and `%APPDATA%\SliceLink`, which holds its settings and logs. If you used
+**Allow through firewall**, also delete the SliceLink rule in Windows Security.
 
 ## If something doesn't work
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/va3mw/SliceLink/internal/bridge"
 	"github.com/va3mw/SliceLink/internal/config"
+	"github.com/va3mw/SliceLink/internal/firewall"
 	"github.com/va3mw/SliceLink/internal/report"
 	"github.com/va3mw/SliceLink/internal/smartlink"
 )
@@ -20,6 +21,7 @@ func testReport() report.Report {
 	c.Ports = []config.Port{{Name: "Morconi", Port: 4992}}
 	now := time.Now().Truncate(time.Second) // clients carry whole seconds
 	d := reportData{
+		Firewall: firewall.Status{State: firewall.Blocked, Network: "private"},
 		Status: Status{
 			Config: c, Version: "9.9.9", Internet: "up", LocalIPs: []string{"192.168.7.20"},
 			Link: smartlink.Status{State: "online", Callsign: "N0CALL", Error: "dial tcp 198.51.100.9:443: refused", Radios: []smartlink.Radio{
@@ -47,7 +49,7 @@ func TestReportHidesPrivateDetails(t *testing.T) {
 		}
 	}
 	for _, useful := range []string{"FLEX-6600M", "firmware 4.1.5.39", "9.9.9 (latest version)", "yes, the user confirmed", "4992 Morconi",
-		"[network 1, this PC]", "Allowed clients:      [network 1, device 1]", "from [network 1, device 1]: Connected for 1m0s; round trip 41 ms", "panic: test"} {
+		"[network 1, this PC]", "Windows Firewall:     blocked; network type: private", "Allowed clients:      [network 1, device 1]", "from [network 1, device 1]: Connected for 1m0s; round trip 41 ms", "panic: test"} {
 		if !strings.Contains(got, useful) {
 			t.Errorf("the report lacks %q", useful)
 		}

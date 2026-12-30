@@ -329,6 +329,16 @@ const size = n => n < 1e3 ? n + " B" : n < 1e6 ? (n / 1e3).toFixed(1) + " kB" : 
 const setHTML = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } }; // keeps focus and hover
 
 // ---------- main view ----------
+// Checked when the gateway or its ports change, and when the user comes back
+// to this window, perhaps from the Windows settings.
+let firewall = null, firewallKey = false;
+async function checkFirewall() {
+  if (!firewallKey) { firewall = null; return; }
+  try { firewall = await api().FirewallStatus(); } catch { return; }
+  onStatus(status);
+}
+window.addEventListener("focus", checkFirewall);
+
 function onStatus(s) {
   status = s;
   const { link, gateway: g, config: c } = s;
@@ -357,7 +367,12 @@ function onStatus(s) {
   if (g.running && r && !r.tls_port) t += `<div class="err-text">The radio's site needs port forwarding or UPnP for SmartLink.</div>`;
   if (g.error) t += `<div class="err-text">${esc(g.error)}</div>`;
   if (g.cert_changed) t += `<button class="small" id="btnCert">Accept new certificate</button>`;
+  // A connected client shows the firewall lets devices in.
+  if (g.running && firewall?.message && !g.clients.length) t += `<div class="err-text">${esc(firewall.message)}</div>`
+    + (firewall.can_fix ? `<button class="small" id="btnFw">Allow through firewall</button>` : firewall.public ? `<button class="small" id="btnNet">Open network settings</button>` : "");
   setHTML($("gwTxt"), t);
+  const fwKey = g.running && JSON.stringify([g.ip, c.ports.map(p => p.port)]);
+  if (fwKey !== firewallKey) { firewallKey = fwKey; checkFirewall(); }
   renderList(g);
   if (isOpen("portDlg")) portHint();
   $("aboutLine").textContent = `SliceLink ${s.version}`;
@@ -507,6 +522,13 @@ $("hCopyIp").onclick = () => navigator.clipboard.writeText(status.client_ip).the
 $("hClose").onclick = () => close("helpDlg");
 
 $("gwTxt").onclick = async e => {
+  if (e.target.id === "btnNet") return call("OpenNetworkSettings");
+  if (e.target.id === "btnFw") {
+    e.target.disabled = true;
+    try { const m = await call("AllowFirewall"); if (m) toast(m, true); } catch {}
+    e.target.disabled = false;
+    return checkFirewall();
+  }
   if (e.target.id !== "btnCert") return;
   if (!confirm("Accept this radio's new certificate?\n\nDo this only if you know why it changed, such as new firmware or a replaced radio.")) return;
   try { await call("ForgetCertificate"); toast("Now connect again", true); } catch {}

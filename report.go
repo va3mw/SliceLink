@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/va3mw/SliceLink/internal/firewall"
 	"github.com/va3mw/SliceLink/internal/logx"
 	"github.com/va3mw/SliceLink/internal/redact"
 	"github.com/va3mw/SliceLink/internal/report"
@@ -28,7 +29,7 @@ func (a *App) CheckVersion() report.Version {
 // CreateReport saves a problem report on this PC and opens it. again is the
 // user's answer to whether the problem happened again on this version.
 func (a *App) CreateReport(again bool) (report.File, error) {
-	d := reportData{Status: a.GetStatus(), Installed: a.Installed(), OwnPublicIP: a.link.PublicIP(),
+	d := reportData{Status: a.GetStatus(), Firewall: a.FirewallStatus(), Installed: a.Installed(), OwnPublicIP: a.link.PublicIP(),
 		User: os.Getenv("USERNAME"), Computer: os.Getenv("COMPUTERNAME")}
 	r := d.report(time.Now())
 	r.Version, r.Again = a.CheckVersion(), again
@@ -44,6 +45,7 @@ func (a *App) CreateReport(again bool) (report.File, error) {
 
 type reportData struct {
 	Status         Status
+	Firewall       firewall.Status
 	Installed      bool
 	OwnPublicIP    string
 	User, Computer string
@@ -92,6 +94,7 @@ func (d reportData) report(now time.Time) report.Report {
 	line("Allowed clients:      %s", or(strings.Join(c.Allow, ", "), "none"))
 	line("Refused recently:     %s", or(strings.Join(s.Gateway.Blocked, ", "), "none"))
 	line("Local gateway:        switched on: %s; running: %s at %s; error: %s", report.YesNo(c.Enabled), report.YesNo(s.Gateway.Running), or(s.Gateway.IP, "no address"), or(s.Gateway.Error, "none"))
+	line("Windows Firewall:     %s; network type: %s", d.Firewall.State, report.Or(d.Firewall.Network, "not known"))
 	line("\nRadios:")
 	for _, x := range s.Link.Radios {
 		mark := " "

@@ -9,12 +9,14 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/va3mw/SliceLink/internal/bridge"
 	"github.com/va3mw/SliceLink/internal/config"
+	"github.com/va3mw/SliceLink/internal/firewall"
 	"github.com/va3mw/SliceLink/internal/logx"
 	"github.com/va3mw/SliceLink/internal/netcheck"
 	"github.com/va3mw/SliceLink/internal/smartlink"
@@ -35,6 +37,8 @@ type App struct {
 
 	logMu  sync.Mutex
 	logBuf []logx.Entry
+
+	firewall atomic.Pointer[firewall.Status] // last result, to log only changes
 }
 
 // Status is everything the window shows.
