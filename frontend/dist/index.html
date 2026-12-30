@@ -249,13 +249,35 @@ textarea { font: 12px var(--mono); width: 100%; border: 1px solid #a9a9a9; borde
     <div><b id="abVer"></b><br>Connects a Morconi to a remote FlexRadio through SmartLink.</div>
     <div><b>Authors</b><br>Michael Walker VA3MW and Claude</div>
     <div><b>Not related to FlexRadio.</b> SliceLink is an independent project. FlexRadio does not make or support it, so please don't contact them about it.</div>
-    <div><b>Problems?</b> Report them as an issue on GitHub. The page is public, so remove serial numbers and network addresses from any log you add.</div>
-    <button class="btn light" id="abIssue">Report a problem on GitHub</button>
+    <button class="btn light" id="abIssue">Report a problem...</button>
     <button class="btn light" id="abSite">SliceLink web page</button>
     <div class="hint">Free software under the MIT License, with no warranty. FlexRadio and SmartLink are trademarks of FlexRadio Systems.</div>
   </div>
   <div class="foot"><span style="flex:1"></span>
     <button class="btn" id="abClose" style="flex:0 0 72px">Close</button>
+  </div>
+</div></div>
+
+<!-- Problem report -->
+<div class="modal" id="repDlg"><div class="dlg">
+  <h3>Report a problem</h3>
+  <div class="content">
+    <div class="group"><b>1. Use the latest version</b>
+      <div id="rpVer">Checking...</div>
+      <button class="btn light" id="rpUpdate" hidden>Update SliceLink</button></div>
+    <div class="group"><b>2. Make it happen again</b>
+      <div class="hint">It may already be fixed, and the log then shows what happened.</div>
+      <label><input id="rpAgain" type="checkbox" disabled> <span id="rpAgainText">It happened again on this version</span></label></div>
+    <div class="group"><b>3. Save a report</b>
+      <div class="hint">Collects your settings, status and log in a text file in Documents, and opens it. Email, serial numbers, call signs and network addresses are replaced. Nothing is sent.</div>
+      <button class="btn light" id="rpSave">Save report</button>
+      <div class="hint" id="rpPath"></div></div>
+    <div class="group"><b>4. Start an issue on GitHub</b>
+      <div class="hint">Read the report first, because the page is public. The button copies the report and opens GitHub: paste it there and fill in the first three parts.</div>
+      <button class="btn" id="rpGo" disabled>Copy report and open GitHub</button></div>
+  </div>
+  <div class="foot"><span style="flex:1"></span>
+    <button class="btn light" id="rpClose" style="flex:0 0 72px">Close</button>
   </div>
 </div></div>
 
@@ -494,8 +516,41 @@ $("gwTxt").onclick = async e => {
 // ---------- about ----------
 $("btnAbout").onclick = () => open("aboutDlg");
 $("abClose").onclick = () => close("aboutDlg");
-$("abIssue").onclick = () => runtime.BrowserOpenURL("https://github.com/va3mw/SliceLink/issues");
 $("abSite").onclick = () => runtime.BrowserOpenURL("https://va3mw.github.io/SliceLink/");
+
+// ---------- problem report ----------
+// The GitHub button needs the latest version, the user's word that the problem
+// happened again on it, and a report saved after that.
+let report = null;
+const showReport = () => { $("rpGo").disabled = !(report && $("rpAgain").checked); };
+$("abIssue").onclick = async () => {
+  close("aboutDlg"); open("repDlg");
+  report = null;
+  $("rpAgain").checked = false; $("rpAgain").disabled = true;
+  $("rpUpdate").hidden = true; $("rpPath").textContent = ""; $("rpVer").textContent = "Checking...";
+  showReport();
+  const v = await call("CheckVersion");
+  $("rpUpdate").hidden = !v.newer;
+  $("rpAgain").disabled = v.newer;
+  $("rpAgainText").textContent = `It happened again on version ${v.newer ? v.latest : v.version}`;
+  $("rpVer").textContent = v.newer ? `SliceLink ${v.latest} is available and you have ${v.version}. Update, then try again.`
+    : v.latest ? `You have the latest version, ${v.version}.`
+    : `You have ${v.version}. SliceLink could not check for a newer one, so please look on GitHub.`;
+};
+$("rpUpdate").onclick = () => $("btnUpdate").click();
+$("rpAgain").onchange = () => { report = null; $("rpPath").textContent = ""; showReport(); }; // the report holds this answer
+$("rpSave").onclick = async () => {
+  $("rpSave").disabled = true;
+  try { report = await call("CreateReport", $("rpAgain").checked); $("rpPath").textContent = "Saved: " + report.path; } catch {}
+  $("rpSave").disabled = false;
+  showReport();
+};
+$("rpGo").onclick = async () => {
+  try { await navigator.clipboard.writeText(report.text); toast("Report copied: paste it into the issue", true); }
+  catch { toast("Could not copy it. Copy the text from the open file instead."); }
+  runtime.BrowserOpenURL("https://github.com/va3mw/SliceLink/issues/new");
+};
+$("rpClose").onclick = () => close("repDlg");
 
 // ---------- settings ----------
 $("btnSettings").onclick = async () => {
@@ -575,7 +630,7 @@ document.addEventListener("keydown", e => {
     const r = document.createRange(); r.selectNodeContents($("log"));
     const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
   }
-  if (e.key === "Escape") { cancelSign(); close("portDlg"); close("setDlg"); close("helpDlg"); close("aboutDlg"); }
+  if (e.key === "Escape") { cancelSign(); close("portDlg"); close("setDlg"); close("helpDlg"); close("aboutDlg"); close("repDlg"); }
 });
 
 async function init() {

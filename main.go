@@ -15,12 +15,13 @@ import (
 
 	"github.com/va3mw/SliceLink/internal/config"
 	"github.com/va3mw/SliceLink/internal/logx"
+	"github.com/va3mw/SliceLink/internal/report"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
-const version = "0.4.3"
+const version = "0.4.4"
 
 // appID identifies the app when signing in; build.sh sets it.
 var appID string
@@ -47,6 +48,12 @@ func main() {
 	l := logx.New(filepath.Join(config.Dir(), "logs"))
 	l.SetTraffic(slices.Contains(os.Args[1:], captureFlag))
 	l.Log(logx.Info, "app", "SliceLink %s starting; settings in %s", version, config.Dir())
+
+	if when, err := report.WatchCrashes(l.Dir()); err != nil {
+		l.Log(logx.Debug, "app", "crash details will not be saved: %v", err)
+	} else if !when.IsZero() {
+		l.Log(logx.Error, "app", "SliceLink crashed on %s; About > Report a problem collects the details", when.Format("2006-01-02 15:04:05"))
+	}
 
 	app := NewApp(l, cfg)
 	err := wails.Run(&options.App{

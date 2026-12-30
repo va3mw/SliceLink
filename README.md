@@ -140,11 +140,23 @@ its shortcuts and `%APPDATA%\SliceLink`, which holds its settings and logs.
 
 If you're still stuck, look at **Log...**. **Folder** opens the daily files, which are
 kept for 14 days. To record every radio command as well, close SliceLink and start it
-from a command prompt with `-capture` after the file name. The log files contain your
-radio's serial number and network addresses, so check them before posting one
-publicly.
+from a command prompt with `-capture` after the file name.
 
-Report problems as a [GitHub issue](https://github.com/va3mw/SliceLink/issues).
+### Report a problem
+
+**About > Report a problem...** does most of the work:
+
+1. It checks that you have the latest version, and offers the update if not.
+2. Make the problem happen again on that version, and tick the box.
+3. **Save report** puts a text file in your Documents folder and opens it. It holds your
+   settings, SliceLink's status, the recent log and the details of any crash.
+4. Read it, then click **Copy report and open GitHub**. Paste it into the new issue and
+   fill in the first three parts. You need a free GitHub account.
+
+Email addresses, serial numbers, call signs, radio names and network addresses are
+replaced with labels such as `[network 1, device 2]`. Client names are kept. SliceLink
+sends nothing itself. The files in the log folder are not cleaned up this way, so don't
+post those.
 
 ## Transmit safely
 
