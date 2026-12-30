@@ -101,10 +101,28 @@ buttons.
 - **IP address:** the one SliceLink shows. This is the **PC's** address, not the
   radio's.
 - **Port:** the port of its entry in the client list. The first is 4992, the normal
-  FlexRadio port. Use **Add...** to give each further device its own.
+  FlexRadio port. Give each further device or application its own: see
+  [Which port to use](#which-port-to-use).
 
 These go in the Morconi's configuration file: see
 [Morconi settings](#morconi-settings) below.
+
+#### Which port to use
+
+4992 is the FlexRadio's normal port, and SliceLink's first entry uses it. **Only one
+application should use 4992.** If an application lets you choose the port it connects
+to, give it a port of its own, such as 14992 or 14993, to avoid conflicts:
+
+| Application | Port in SliceLink, and in the application |
+|---|---|
+| Morconi, or an application that can only use 4992 | 4992 |
+| Second application | 14992 |
+| Third application | 14993 |
+
+Click **Add...** for each one. SliceLink suggests 14992, then 14993 and so on, and tells
+you if another program on the PC already uses a port. The number must be the same in
+SliceLink and in the application. The radio's own port stays at 4992: these numbers are
+only for connecting to SliceLink.
 
 ### 4. Allow it
 
@@ -213,7 +231,7 @@ post those.
 ## The main window
 
 - **Client list.** One entry per device, each with its own port. Use **Add...** for
-  a second device; SliceLink suggests a free port. **Drop** disconnects a device.
+  a second device; SliceLink suggests a [free port](#which-port-to-use). **Drop** disconnects a device.
 - **Round trip.** The time from this PC to the radio and back, averaged over one
   second. SliceLink times the replies to the client's own pings and CW commands, so
   it sends nothing extra. It does not include the hop from the device to the PC,

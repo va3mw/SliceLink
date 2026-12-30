@@ -259,6 +259,9 @@ func (a *App) SetOptions(o config.Options) error {
 	return nil
 }
 
+// extraPort is the first port suggested once 4992 is taken.
+const extraPort = 14992
+
 // SuggestPort returns a new client port with the first free number.
 func (a *App) SuggestPort() config.Port {
 	c := a.cfg.Get()
@@ -266,12 +269,12 @@ func (a *App) SuggestPort() config.Port {
 		return slices.ContainsFunc(c.Ports, func(p config.Port) bool { return p.Port == n })
 	}
 	n := config.DefaultPort
-	// 4991 and 4993 are a radio's stream ports, so skip past them.
+	// Other radio programs on this PC may want the ports near 4992.
 	for ; used(n) || !bridge.PortFree(c.ListenIP, n); n++ {
 		if n == config.DefaultPort {
-			n = 4994
+			n = extraPort - 1
 		}
-		if n >= 5200 {
+		if n >= extraPort+200 {
 			break
 		}
 	}

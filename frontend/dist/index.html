@@ -175,6 +175,7 @@ textarea { font: 12px var(--mono); width: 100%; border: 1px solid #a9a9a9; borde
   <div class="content">
     <div class="field"><label for="pName">Name</label><input id="pName" type="text" maxlength="24" spellcheck="false" placeholder="Morconi"></div>
     <div class="field"><label for="pPort">TCP port</label><input id="pPort" type="number" min="1024" max="65535"></div>
+    <div class="hint">4992 is the radio's normal port, but only one application should use it. If yours lets you choose the port, use a different one, such as 14992 or 14993, to avoid conflicts.</div>
     <div class="group">
       <div>Enter this in the client:</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="dim" style="width:68px">IP address</span><span style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="addr" style="font-size:15px" id="pIp"></span><button class="small" type="button" id="pCopy">Copy</button></span></div>
@@ -503,6 +504,7 @@ const helpFill = () => {
   $("hCopy").hidden = $("hCopyIp").hidden = !ip;
   const others = status.local_ips.filter(x => x !== ip);
   if (others.length) notes.push(`This PC is also on ${others.join(" and ")}. If the device is on one of those networks, change Settings > Listen on first.`);
+  notes.push("Only one application should use port 4992. For others, use Add to create a port such as 14992 or 14993.");
   notes.push("An app on this PC can use 127.0.0.1 instead.");
   notes.push("If this PC's address changes, the device's setting has to change too, so reserve the address in your router. Apps that only find radios automatically will not see SliceLink.");
   $("hNote").textContent = notes.join(" ");
