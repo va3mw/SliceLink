@@ -72,7 +72,7 @@ SliceLink or run a newer download.
 
 **Another firewall or security program:** allow incoming connections to SliceLink from
 your local network, on TCP and UDP, for each port in the client list (4992 for the
-first).
+first). Apps that use audio or a panadapter also need UDP 4991 to 4993.
 
 This is only about the PC. Don't forward these ports in your router: SliceLink
 connects out to the radio by itself.
