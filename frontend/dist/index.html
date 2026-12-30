@@ -230,7 +230,10 @@ textarea { font: 12px var(--mono); width: 100%; border: 1px solid #a9a9a9; borde
       <textarea id="allow" rows="4" spellcheck="false" placeholder="192.168.1.50"></textarea>
       <div class="hint">One address or range per line. Client ports have no password, so an allowed device has full control of the radio, including transmit. Never forward these ports from the internet.</div>
     </div>
-    <div class="group"><b>Updates</b><div class="hint" id="aboutLine"></div>
+    <div class="group"><b>Install &amp; updates</b><div class="hint" id="aboutLine"></div>
+      <button class="btn light" id="btnInstall" title="Copy SliceLink to Program Files, add it to the Start menu and restart from there. Windows asks for permission.">Install SliceLink</button>
+      <button class="btn light" id="btnTools" title="Add this copy to the VA3MW Tools folder in the Start menu">Add to VA3MW Tools (Start menu)</button>
+      <button class="btn light" id="btnDesk" title="Add a shortcut to this copy">Add desktop shortcut</button>
       <button class="btn light" id="btnUpdate">Check for updates</button></div>
   </div>
   <div class="foot"><span style="flex:1"></span>
@@ -502,6 +505,7 @@ $("btnSettings").onclick = async () => {
   setOptions($("listenIp"), [["", "Automatic"], ...ips], c.listen_ip);
   $("allow").value = c.allow.join("\n");
   $("autoRe").checked = c.auto_reconnect;
+  $("btnInstall").hidden = await call("Installed");
   open("setDlg");
 };
 $("setClose").onclick = () => close("setDlg");
@@ -512,10 +516,11 @@ $("setSave").onclick = async () => {
   } catch { return; }
   close("setDlg"); refresh();
 };
-$("btnUpdate").onclick = async () => {
-  $("btnUpdate").disabled = true;
-  try { const m = await call("CheckForUpdates"); if (m) toast(m, true); } catch {} finally { $("btnUpdate").disabled = false; }
-};
+for (const [id, fn] of [["btnInstall", "Install"], ["btnTools", "AddToTools"], ["btnDesk", "AddToDesktop"], ["btnUpdate", "CheckForUpdates"]])
+  $(id).onclick = async () => {
+    $(id).disabled = true;
+    try { const m = await call(fn); if (m) toast(m, true); } catch {} finally { $(id).disabled = false; }
+  };
 
 // ---------- log ----------
 function logLine(e) {

@@ -9,12 +9,10 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/va3mw/SliceLink/internal/logx"
 )
@@ -139,9 +137,7 @@ func (a *App) CheckForUpdates() (string, error) {
 		a.log.Log(logx.Info, "app", "update check: %s is up to date", version)
 		return "SliceLink " + version + " is up to date", nil
 	}
-	r, err := runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{Type: runtime.QuestionDialog, Title: "Update SliceLink",
-		Message: fmt.Sprintf("SliceLink %s is available (you have %s).\n\nDownload and install it now? SliceLink restarts afterwards, which disconnects its clients.", info.Version, version)})
-	if err != nil || r != "Yes" {
+	if !a.ask("Update SliceLink", fmt.Sprintf("SliceLink %s is available (you have %s).\n\nDownload and install it now? SliceLink restarts afterwards, which disconnects its clients.", info.Version, version)) {
 		return "", nil
 	}
 	exe, err := os.Executable()
@@ -149,23 +145,21 @@ func (a *App) CheckForUpdates() (string, error) {
 		return "", err
 	}
 	a.log.Log(logx.Info, "app", "downloading SliceLink %s", info.Version)
-	tmp, err := downloadUpdate(info, exe)
+	dir, err := os.MkdirTemp("", "SliceLink-update-") // Program Files is not writable
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(dir)
+	tmp, err := downloadUpdate(info, filepath.Join(dir, "SliceLink.exe"))
 	if err == nil {
-		if err = swapExe(exe, tmp); err != nil {
-			os.Remove(tmp)
-		}
+		err = placeExe(tmp, exe)
 	}
 	if err != nil {
 		a.log.Log(logx.Error, "app", "update failed: %v", err)
 		return "", fmt.Errorf("update failed: %w", err)
 	}
 	a.log.Log(logx.Info, "app", "SliceLink %s installed; restarting", info.Version)
-	cmd := exec.Command(exe, waitPIDFlag, strconv.Itoa(os.Getpid()))
-	if err := cmd.Start(); err != nil {
-		return "", fmt.Errorf("updated, but could not restart; please start SliceLink yourself: %w", err)
-	}
-	runtime.Quit(a.ctx)
-	return "Updated to " + info.Version + "; restarting", nil
+	return "Updated to " + info.Version + "; restarting", a.restartAs(exe)
 }
 
 // startupChecks removes the exe left by the last update and notes a newer

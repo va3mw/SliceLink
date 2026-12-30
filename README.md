@@ -17,7 +17,7 @@ SmartLink and passes the connection through.
 
 ![SliceLink with a Morconi connected](docs/main.jpg)
 
-**Status: 0.4.2, early version.** A Morconi has keyed an AU-520 through SliceLink
+**Status: 0.4.3, early version.** A Morconi has keyed an AU-520 through SliceLink
 over SmartLink. What happens when the connection is lost while transmitting has been
 tested only with a simulated radio. Please report problems in
 [Issues](https://github.com/va3mw/SliceLink/issues).
@@ -37,8 +37,8 @@ tested only with a simulated radio. Please report problems in
 ### 1. Start SliceLink and sign in
 
 1. Download `SliceLink-<version>.exe` from
-   [Releases](https://github.com/va3mw/SliceLink/releases) and run it. There is
-   no installer. Windows may warn that it doesn't recognize the app.
+   [Releases](https://github.com/va3mw/SliceLink/releases) and run it. You can
+   [install it](#install-it-optional) later. Windows may warn that it doesn't recognize the app.
    *(The first download has not been posted yet.)*
 2. Click **Sign in...** and use the radio owner's SmartLink email and password.
    The password is not saved, but you stay signed in.
@@ -105,6 +105,23 @@ on behalf of that station.
    on, and send a few characters.
 
 There is a complete [example file](#example-morconicfg) below.
+
+## Install it (optional)
+
+SliceLink runs from wherever you saved it. In **Settings > Install & updates** you can
+also use:
+
+- **Install SliceLink:** copies it to `C:\Program Files\SliceLink`, adds it to
+  **VA3MW Tools** in the Start menu, offers a desktop shortcut and restarts from
+  there. Windows asks for administrator permission. Your sign-in and settings are
+  kept. If Windows Firewall asks again, allow private networks only.
+- **Add to VA3MW Tools (Start menu)** and **Add desktop shortcut:** add a shortcut to
+  the copy you are running, without installing it.
+- **Check for updates:** downloads a newer version, if there is one, and puts it in
+  the same place. Windows asks for permission if SliceLink is installed.
+
+To remove SliceLink, sign out and close it, then delete `C:\Program Files\SliceLink`,
+its shortcuts and `%APPDATA%\SliceLink`, which holds its settings and logs.
 
 ## If something doesn't work
 

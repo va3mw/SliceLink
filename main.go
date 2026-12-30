@@ -20,7 +20,7 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-const version = "0.4.2"
+const version = "0.4.3"
 
 // appID identifies the app when signing in; build.sh sets it.
 var appID string
@@ -33,6 +33,9 @@ const waitPIDFlag = "-wait-pid"
 const captureFlag = "-capture"
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == elevatedInstallFlag {
+		os.Exit(runElevatedInstall(os.Args[2:]))
+	}
 	for i, a := range os.Args {
 		if a == waitPIDFlag && i+1 < len(os.Args) {
 			if pid, err := strconv.Atoi(os.Args[i+1]); err == nil {
