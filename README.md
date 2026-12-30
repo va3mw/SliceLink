@@ -39,7 +39,6 @@ tested only with a simulated radio. Please report problems in
 1. Download `SliceLink-<version>.exe` from
    [Releases](https://github.com/va3mw/SliceLink/releases) and run it. You can
    [install it](#install-it-optional) later. Windows may warn that it doesn't recognize the app.
-   *(The first download has not been posted yet.)*
 2. Click **Sign in...** and use the radio owner's SmartLink email and password.
    The password is not saved, but you stay signed in.
 3. Choose the radio in the **Radio** list.
