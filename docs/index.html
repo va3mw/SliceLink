@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SliceLink</title>
-<meta name="description" content="A helper app for Windows that lets a Morconi CW interface use a remote FlexRadio through SmartLink. No VPN.">
+<meta name="description" content="A helper app for Windows that gives a Morconi, and other applications with no SmartLink client of their own, a secure SmartLink connection to a remote FlexRadio. No VPN.">
 <meta property="og:title" content="SliceLink">
-<meta property="og:description" content="Use your Morconi with a remote FlexRadio over SmartLink.">
+<meta property="og:description" content="A secure SmartLink connection to your FlexRadio, for the Morconi and other applications without a SmartLink client.">
 <meta property="og:image" content="https://va3mw.github.io/SliceLink/icon.png">
 <link rel="icon" href="icon.png" type="image/png">
 <style>
@@ -70,8 +70,8 @@ footer { padding: 32px 0 44px; color: var(--dim); font-size: 14px; border-top: 1
   <div class="wrap hero">
     <div>
       <div class="brand"><img src="icon.png" alt="" width="64" height="64"><h1>SliceLink</h1></div>
-      <p class="tag">Use your Morconi with a remote FlexRadio over SmartLink.</p>
-      <p class="dim">SliceLink is a small helper, or "wedge", app for Windows. Your Morconi connects to the PC by IP address, as if the PC were the radio. SliceLink carries the connection over SmartLink. No VPN is needed.</p>
+      <p class="tag">For the Morconi, and other applications that need a secure SmartLink connection to the radio but don't have a SmartLink client.</p>
+      <p class="dim">SliceLink is a small helper, or "wedge", app for Windows. Your Morconi or application connects to the PC by IP address, as if the PC were the radio. SliceLink carries the connection over SmartLink. No VPN is needed.</p>
       <div class="btns">
         <a class="btn go" href="https://github.com/va3mw/SliceLink/releases/latest">Download for Windows</a>
         <a class="btn" href="https://github.com/va3mw/SliceLink#set-it-up">Setup guide</a>
@@ -86,9 +86,9 @@ footer { padding: 32px 0 44px; color: var(--dim); font-size: 14px; border-top: 1
 <section>
   <div class="wrap">
     <h2>How it connects</h2>
-    <p class="lead">The Morconi talks to the PC on your own network. SliceLink takes it from there. A Morconi has keyed an AU-520 this way.</p>
+    <p class="lead">The Morconi or application talks to the PC on your own network. SliceLink takes it from there. A Morconi has keyed an AU-520 this way.</p>
     <div class="flow">
-      <div class="node"><b>Morconi</b><span class="dim">CW interface</span></div>
+      <div class="node"><b>Morconi</b><span class="dim">or other application</span></div>
       <div class="link"><i>→</i>your network,<br>IP address and port</div>
       <div class="node hub"><b>SliceLink</b><span class="dim">on a Windows PC</span></div>
       <div class="link"><i>→</i>internet,<br>SmartLink</div>
@@ -120,6 +120,7 @@ footer { padding: 32px 0 44px; color: var(--dim); font-size: 14px; border-top: 1
     <div class="list">
       <h2>What it does for you</h2>
       <div><h3>More than one Morconi</h3><p>Give each its own name and port, like a list of CAT ports. SliceLink suggests a free port and warns about conflicts.</p></div>
+      <div><h3>Works for other applications</h3><p>For ones that connect straight to the radio by IP address and port. Only the Morconi has been tested so far. Programs that can use CAT, DAX or <a href="https://github.com/va3mw/SliceTCI">SliceTCI</a> should use those instead. <a href="https://github.com/va3mw/SliceLink#other-apps">What an app needs</a></p></div>
       <div><h3>Reconnects by itself</h3><p>It retries SmartLink after an outage, stays signed in, and shows when the internet is down.</p></div>
       <div><h3>Shows the round trip</h3><p>A one-second average to the radio and back, timed from the client's own traffic.</p></div>
       <div><h3>Installs if you want it to</h3><p>Run it from anywhere, or install it from Settings. It can join VA3MW Tools in the Start menu and add a desktop shortcut.</p></div>

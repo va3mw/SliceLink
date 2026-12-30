@@ -4,7 +4,9 @@
 
 SliceLink is a small helper, or "wedge", application for Windows. It lets a Morconi
 CW interface, which can only connect to a FlexRadio by IP address, use a radio at
-another site through SmartLink. No VPN is needed.
+another site through SmartLink. No VPN is needed. It also works for other applications
+that need a secure SmartLink connection to the radio but have no SmartLink client of
+their own: see [Other apps](#other-apps).
 
 ```text
            your site                                   the radio's site
@@ -17,7 +19,7 @@ SmartLink and passes the connection through.
 
 ![SliceLink with a Morconi connected](docs/main.jpg)
 
-**Status: 0.4.3, early version.** A Morconi has keyed an AU-520 through SliceLink
+**Status: early version.** A Morconi has keyed an AU-520 through SliceLink
 over SmartLink. What happens when the connection is lost while transmitting has been
 tested only with a simulated radio. Please report problems in
 [Issues](https://github.com/va3mw/SliceLink/issues).
