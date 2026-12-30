@@ -215,6 +215,30 @@ TeensyDNS: 8.8.8.8
 
 ## Using another app or device
 
+### DXLab Commander together with a Morconi
+
+> **Not tested yet.** This should work, because Commander lets you enter the radio's
+> address and port. If you try it, please say how it went in an
+> [issue](https://github.com/va3mw/SliceLink/issues).
+
+One copy of SliceLink can serve both at the same time. Each needs its own port:
+
+1. In SliceLink, click **Add...**, enter the name `DXLab` and a free port, for example
+   `14992`. The Morconi keeps its own entry on 4992.
+2. In Commander's radio settings, choose the Flex Signature model, then enter the
+   **IP address** SliceLink shows and `14992` as the **IP port**. DXLab describes these
+   boxes on its [Flex Signature page](https://www.dxlabsuite.com/dxlabwiki/FlexSignature).
+3. SliceLink refuses the first try. Click **Allow** under the client list, then connect
+   again.
+
+Use the address SliceLink shows even if DXLab runs on the same PC. `127.0.0.1` does not
+work, because SliceLink listens only on the PC's network address.
+
+> Allowing that address lets any program on that PC use the radio through SliceLink,
+> including transmit.
+
+### Other apps
+
 SliceLink is made for the Morconi, and that is the only client tested so far. Other
 programs that let you enter the radio's IP address may work too, but are not
 supported yet. Apps that only find radios automatically won't work, because SliceLink
