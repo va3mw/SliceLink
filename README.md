@@ -2,37 +2,30 @@
 
 **[Overview page](https://va3mw.github.io/SliceLink/)**
 
-SliceLink is a small helper, or "wedge", application for Windows. It lets devices
-and programs that connect to a FlexRadio by IP address use a radio at another site
-through SmartLink. No VPN is needed.
-
-It was written for the Morconi CW interface, but it should work with any client that
-opens a FlexRadio API connection (TCP port 4992). That includes loggers and other
-programs that have a direct IP connection but no SmartLink support.
+SliceLink is a small helper, or "wedge", application for Windows. It lets a Morconi
+CW interface, which can only connect to a FlexRadio by IP address, use a radio at
+another site through SmartLink. No VPN is needed.
 
 ```text
            your site                                   the radio's site
-Morconi, app ────────> PC running SliceLink ──SmartLink──> FlexRadio
+Morconi ─────────────> PC running SliceLink ──SmartLink──> FlexRadio
        IP address and port
 ```
 
-The client connects to the PC as if the PC were the radio. SliceLink signs in to
+The Morconi connects to the PC as if the PC were the radio. SliceLink signs in to
 SmartLink and passes the connection through.
 
 ![SliceLink with a Morconi connected](docs/main.jpg)
 
 **Status: 0.4.1, early version.** A Morconi has keyed an AU-520 through SliceLink
-over SmartLink. Other clients, audio and panadapter streams, and what happens when
-the connection is lost while transmitting have been tested only with a simulated
-radio. Reports from other clients are welcome in
+over SmartLink. What happens when the connection is lost while transmitting has been
+tested only with a simulated radio. Please report problems in
 [Issues](https://github.com/va3mw/SliceLink/issues).
 
 ## What you need
 
-- A Windows 10 or 11 PC **on the same network as the device**, switched on whenever
-  you operate. An app can also run on the same PC.
-- A device or app that lets you **type in the radio's IP address**. SliceLink does
-  not announce itself, so apps that only find radios automatically won't see it.
+- A Windows 10 or 11 PC **on the same network as the Morconi**, switched on
+  whenever you operate.
 - A FlexRadio already set up for SmartLink, and its SmartLink email and password.
   **Check this first:** if SmartSDR can't reach the radio over SmartLink from
   your site, SliceLink can't either.
@@ -60,7 +53,7 @@ Switch on **Local gateway**. It turns green and shows this PC's address.
 
 If Windows Firewall asks, allow **private networks** only.
 
-### 3. Point your device or app at the PC
+### 3. Point the Morconi at the PC
 
 Click **Help** in SliceLink to see the address and port to enter, with **Copy**
 buttons.
@@ -72,7 +65,8 @@ buttons.
 - **Port:** the port of its entry in the client list. The first is 4992, the normal
   FlexRadio port. Use **Add...** to give each further device its own.
 
-For a Morconi, see [Morconi settings](#morconi-settings) below.
+These go in the Morconi's configuration file: see
+[Morconi settings](#morconi-settings) below.
 
 ### 4. Allow it
 
@@ -202,15 +196,10 @@ TeensyDNS: 8.8.8.8
 
 ## Using another app or device
 
-| Client | Status |
-|---|---|
-| Morconi | Works: it has keyed an AU-520 over SmartLink |
-| DXLab Commander | Not tested yet. It has boxes for the radio's IP address and port. |
-| Other loggers without SmartLink, such as DXLog | Not tested yet. They should connect if they let you enter the radio's IP address. |
-| Apps that only find radios automatically | Won't work: SliceLink does not announce itself |
-
-Enter the PC's address and the port SliceLink shows wherever the app asks for the
-radio's.
+SliceLink is made for the Morconi, and that is the only client tested so far. Other
+programs that let you enter the radio's IP address may work too, but are not
+supported yet. Apps that only find radios automatically won't work, because SliceLink
+does not announce itself.
 
 SliceLink behaves like a radio on the local network, so a client needs no changes
 if it:
