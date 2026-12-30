@@ -239,21 +239,29 @@ work, because SliceLink listens only on the PC's network address.
 
 ### Other apps
 
-SliceLink is made for the Morconi, and that is the only client tested so far. Other
-programs that let you enter the radio's IP address may work too, but are not
-supported yet. Apps that only find radios automatically won't work, because SliceLink
-does not announce itself.
+To any other app, SliceLink is a **raw socket tunnel** to the radio:
 
-SliceLink behaves like a radio on the local network, so a client needs no changes
-if it:
+```
+app  <-- plain TCP socket -->  SliceLink  <-- SmartLink (encrypted) -->  radio
+```
 
-- connects by TCP to an address and port you can set
-- waits for the radio's usual greeting, the `V` (version) and `H` (handle) lines,
-  before sending commands. Over SmartLink these take longer, about 0.3 seconds in our
-  test, and SliceLink holds the client for up to 45 seconds if it has to retry
-- asks for streams with `client udpport`, or by registering over UDP. Streams arrive
-  from the PC's address, normally from UDP port 4993, and the client sends its own to
-  UDP port 4991.
+The app opens a normal TCP socket to the address and port SliceLink shows, exactly as
+it would to port 4992 on a radio on the local network. What it sends goes to the radio,
+and what the radio sends comes back. The app needs no SmartLink support, sign-in or
+encryption of its own.
+
+- **What it needs:** a place to enter the radio's IP address and port. Apps that only
+  find radios automatically won't work, because SliceLink does not announce itself.
+- **Start of the connection:** wait for the radio's usual `V` (version) and `H` (handle)
+  lines before sending commands. They took about 0.3 seconds over SmartLink in our test,
+  and can take up to 45 seconds if SliceLink has to retry.
+- **Audio and other streams:** these use UDP beside the socket, as on a local radio. Ask
+  for them with `client udpport`, or by registering over UDP. They arrive from the PC's
+  address, normally from UDP port 4993, and the app sends its own to UDP port 4991.
+- **Not quite raw:** SliceLink handles two commands itself, because SmartLink needs it.
+  See [Technical details](#technical-details).
+
+Only the Morconi has been tested so far.
 
 Up to 8 clients can connect at once, but the radio's own client limits still apply.
 
