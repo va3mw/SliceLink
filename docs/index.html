@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SliceLink</title>
+<meta name="description" content="A helper app for Windows that lets a Morconi, a logger or any client that connects to a FlexRadio by IP address use a remote radio through SmartLink. No VPN.">
+<meta property="og:title" content="SliceLink">
+<meta property="og:description" content="Use a remote FlexRadio from devices and apps that have no SmartLink support.">
+<meta property="og:image" content="https://va3mw.github.io/SliceLink/icon.png">
+<link rel="icon" href="icon.png" type="image/png">
+<style>
+:root { color-scheme: dark; --bg: #131019; --bg2: #1a1623; --card: #221d2e; --line: #3a3150; --text: #ece8f4; --dim: #aea4c2;
+  --violet: #b48cff; --green: #3ddc84; --orange: #ffad3a; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+a { color: var(--violet); }
+a:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
+code { font: 14px "Cascadia Mono", Consolas, ui-monospace, monospace; background: #ffffff14; padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+img { max-width: 100%; height: auto; display: block; }
+h1 { font-size: clamp(40px, 7vw, 60px); line-height: 1.05; margin: 0; letter-spacing: -1px; }
+h2 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+h3 { font-size: 18px; margin: 0 0 4px; }
+p { margin: 0 0 14px; }
+.dim, .lead { color: var(--dim); }
+.lead { max-width: 700px; margin-bottom: 28px; }
+section { padding: 60px 0; }
+.alt { background: var(--bg2); border-block: 1px solid var(--line); }
+
+header { padding: 56px 0; background: linear-gradient(160deg, #35245c, var(--bg) 70%); }
+.hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: center; }
+.brand { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.brand img { width: 64px; border-radius: 14px; }
+.tag { font-size: clamp(20px, 2.8vw, 25px); line-height: 1.35; }
+.shot { border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 20px 50px #0009; margin: 0 auto; }
+.btns { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.btn { padding: 11px 20px; border-radius: 8px; font-weight: 600; text-decoration: none; color: var(--text); border: 1px solid var(--line); background: var(--card); }
+.btn:hover { border-color: var(--violet); }
+.btn.go { background: #7448c8; border-color: #7448c8; color: #fff; }
+
+.flow { display: grid; grid-template-columns: 1.1fr auto 1.1fr auto 1fr; gap: 12px; align-items: center; text-align: center; }
+.node { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 14px; }
+.node b { display: block; font-size: 18px; }
+.node.hub { border: 2px solid var(--violet); }
+.link { color: var(--dim); font-size: 14px; line-height: 1.35; }
+.link i { display: block; font-style: normal; font-size: 24px; color: var(--violet); line-height: 1; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.list { display: grid; gap: 18px; }
+.list p { margin: 0; color: var(--dim); }
+ol { margin: 0; padding-left: 24px; display: grid; gap: 14px; }
+ol li::marker { color: var(--violet); font-weight: 700; }
+.note { border: 1px solid var(--orange); border-radius: 10px; padding: 14px 18px; margin-top: 24px; }
+.note b { color: var(--orange); }
+.tbl { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--dim); font-weight: 600; }
+.ok { color: var(--green); font-weight: 600; } .todo { color: var(--orange); font-weight: 600; }
+footer { padding: 32px 0 44px; color: var(--dim); font-size: 14px; border-top: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .hero, .cols { grid-template-columns: 1fr; }
+  .flow { grid-template-columns: 1fr; }
+  .link i { transform: rotate(90deg); margin: 4px 0; }
+  section, header { padding: 40px 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hero">
+    <div>
+      <div class="brand"><img src="icon.png" alt="" width="64" height="64"><h1>SliceLink</h1></div>
+      <p class="tag">Use a remote FlexRadio from devices and apps that have no SmartLink support.</p>
+      <p class="dim">SliceLink is a small helper, or "wedge", app for Windows. Your Morconi, logger or other client connects to the PC by IP address, as if the PC were the radio. SliceLink carries the connection over SmartLink. No VPN is needed.</p>
+      <div class="btns">
+        <a class="btn go" href="https://github.com/va3mw/SliceLink#set-it-up">Setup guide</a>
+        <a class="btn" href="https://github.com/va3mw/SliceLink">Source on GitHub</a>
+      </div>
+      <p class="dim" style="margin-top:16px">Early version. The first download will appear under <a href="https://github.com/va3mw/SliceLink/releases">Releases</a>.</p>
+    </div>
+    <img class="shot" src="main.jpg" width="340" height="520" alt="The SliceLink window: signed in to SmartLink, local gateway on, and a Morconi connected with a 32 ms round trip">
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>How it connects</h2>
+    <p class="lead">Each client gets its own port on your PC and its own SmartLink connection to the radio.</p>
+    <div class="flow">
+      <div class="node"><b>Your device or app</b><span class="dim">Morconi, logger, other clients</span></div>
+      <div class="link"><i>→</i>your network,<br>IP address and port</div>
+      <div class="node hub"><b>SliceLink</b><span class="dim">on a Windows PC</span></div>
+      <div class="link"><i>→</i>internet,<br>SmartLink</div>
+      <div class="node"><b>FlexRadio</b><span class="dim">at another site</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>What works with it</h2>
+    <p class="lead">Any client that lets you type in the radio's IP address and uses the FlexRadio API on TCP port 4992 should be able to connect.</p>
+    <div class="tbl"><table>
+      <tr><th>Client</th><th>Status</th><th>Notes</th></tr>
+      <tr><td>Morconi CW interface</td><td class="ok">Works</td><td>Keyed an AU-520 over SmartLink. The Help screen fills in its configuration lines for you.</td></tr>
+      <tr><td>DXLab Commander</td><td class="todo">Not tested yet</td><td>Has boxes for the radio's IP address and port.</td></tr>
+      <tr><td>Other loggers without SmartLink, such as DXLog</td><td class="todo">Not tested yet</td><td>Should connect if the logger lets you enter the radio's IP address.</td></tr>
+      <tr><td>Your own FlexRadio API programs</td><td class="todo">Not tested yet</td><td>SliceLink behaves like a radio on the local network, streams included.</td></tr>
+      <tr><td>Apps that only find radios automatically</td><td>Won't work</td><td>SliceLink does not announce itself on the network.</td></tr>
+    </table></div>
+    <p style="margin-top:20px">Tried another client? <a href="https://github.com/va3mw/SliceLink/issues">Tell us how it went</a>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap cols">
+    <div>
+      <h2>Set it up</h2>
+      <p class="dim">You need a radio that already works over SmartLink, with port forwarding or UPnP at its site.</p>
+      <ol>
+        <li>Run SliceLink on a PC on the same network as your device, sign in to SmartLink and choose the radio.</li>
+        <li>Turn on <b>Local gateway</b>. It must stay on, or nothing can connect.</li>
+        <li>Enter the PC's IP address and port in your device or app as the radio's address.</li>
+        <li>Connect. SliceLink refuses a new device the first time: click <b>Allow</b>, then connect again.</li>
+      </ol>
+      <p style="margin-top:20px">For a Morconi, change <code>FlexIP</code>, <code>FlexPort</code> and <code>FlexDelay</code> in <code>MORCONI.CFG</code>. The <a href="https://github.com/va3mw/SliceLink#morconi-settings">README has a complete example</a>.</p>
+    </div>
+    <img class="shot" src="help.jpg" width="340" height="700" loading="lazy" alt="The Help screen, showing the IP address and port to enter and the lines to change for a Morconi">
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap cols">
+    <div class="list">
+      <h2>What it does for you</h2>
+      <div><h3>Several clients at once</h3><p>Give each its own name and port, like a list of CAT ports. SliceLink suggests a free port and warns about conflicts.</p></div>
+      <div><h3>Reconnects by itself</h3><p>It retries SmartLink after an outage, stays signed in, and shows when the internet is down.</p></div>
+      <div><h3>Shows the round trip</h3><p>A one-second average to the radio and back, timed from the client's own traffic.</p></div>
+      <div><h3>Leaves cleanly</h3><p>When a client disconnects, SliceLink stops its transmission and tells the radio it has gone.</p></div>
+    </div>
+    <div>
+      <h2>Before you transmit</h2>
+      <p class="dim">SliceLink gives a device full control of a radio you can't see.</p>
+      <div class="note"><b>Keep another way to stop the radio.</b> If a client loses power or its network while transmitting, SliceLink needs about 11 seconds to notice. If the PC's own connection fails, it can't reach the radio at all.</div>
+      <div class="note"><b>Client ports have no password.</b> Only devices you allow can connect. Never forward these ports from the internet.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Made by Mike VA3MW and Claude · <a href="https://github.com/va3mw/SliceLink">github.com/va3mw/SliceLink</a><br>
+  MIT licensed. Not a product of FlexRadio Systems. FlexRadio, SmartSDR and SmartLink are trademarks of FlexRadio Systems. Morconi is by N5NHJ. DXLab and DXLog belong to their authors. Pictures show sample data.</div>
+</footer>
+
+</body>
+</html>

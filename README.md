@@ -1,0 +1,259 @@
+# SliceLink
+
+**[Overview page](https://va3mw.github.io/SliceLink/)**
+
+SliceLink is a small helper, or "wedge", application for Windows. It lets devices
+and programs that connect to a FlexRadio by IP address use a radio at another site
+through SmartLink. No VPN is needed.
+
+It was written for the Morconi CW interface, but it should work with any client that
+opens a FlexRadio API connection (TCP port 4992). That includes loggers and other
+programs that have a direct IP connection but no SmartLink support.
+
+```text
+           your site                                   the radio's site
+Morconi, app ────────> PC running SliceLink ──SmartLink──> FlexRadio
+       IP address and port
+```
+
+The client connects to the PC as if the PC were the radio. SliceLink signs in to
+SmartLink and passes the connection through.
+
+![SliceLink with a Morconi connected](docs/main.jpg)
+
+**Status: 0.4.1, early version.** A Morconi has keyed an AU-520 through SliceLink
+over SmartLink. Other clients, audio and panadapter streams, and what happens when
+the connection is lost while transmitting have been tested only with a simulated
+radio. Reports from other clients are welcome in
+[Issues](https://github.com/va3mw/SliceLink/issues).
+
+## What you need
+
+- A Windows 10 or 11 PC **on the same network as the device**, switched on whenever
+  you operate. An app can also run on the same PC.
+- A device or app that lets you **type in the radio's IP address**. SliceLink does
+  not announce itself, so apps that only find radios automatically won't see it.
+- A FlexRadio already set up for SmartLink, and its SmartLink email and password.
+  **Check this first:** if SmartSDR can't reach the radio over SmartLink from
+  your site, SliceLink can't either.
+- Port forwarding or UPnP at the radio's site. SliceLink does not support
+  SmartLink's hole punching.
+
+## Set it up
+
+### 1. Start SliceLink and sign in
+
+1. Download `SliceLink-<version>.exe` from
+   [Releases](https://github.com/va3mw/SliceLink/releases) and run it. There is
+   no installer. Windows may warn that it doesn't recognize the app.
+   *(The first download has not been posted yet.)*
+2. Click **Sign in...** and use the radio owner's SmartLink email and password.
+   The password is not saved, but you stay signed in.
+3. Choose the radio in the **Radio** list.
+
+### 2. Turn on the local gateway
+
+Switch on **Local gateway**. It turns green and shows this PC's address.
+
+> **The local gateway must be on, and SliceLink must be running, or nothing can
+> connect.** SliceLink remembers the setting the next time it starts.
+
+If Windows Firewall asks, allow **private networks** only.
+
+### 3. Point your device or app at the PC
+
+Click **Help** in SliceLink to see the address and port to enter, with **Copy**
+buttons.
+
+![The Help screen](docs/help.jpg)
+
+- **IP address:** the one SliceLink shows. This is the **PC's** address, not the
+  radio's.
+- **Port:** the port of its entry in the client list. The first is 4992, the normal
+  FlexRadio port. Use **Add...** to give each further device its own.
+
+For a Morconi, see [Morconi settings](#morconi-settings) below.
+
+### 4. Allow it
+
+SliceLink refuses anything it hasn't seen before, because whatever it accepts can
+transmit. The refused address appears at the bottom of the list. Click **Allow**,
+then connect again. You do this once per device.
+
+![Allowing a new device](docs/allow.jpg)
+
+The entry now says **Connected**.
+
+Finally, reserve two addresses in your router so this keeps working: the PC's,
+which the device connects to, and the device's, which is on SliceLink's allowed
+list.
+
+## Morconi settings
+
+The Morconi also needs SmartSDR or a Maestro connected to the radio, because it keys
+on behalf of that station.
+
+1. Put the Morconi's SD card in the PC and open `MORCONI.CFG` in Notepad.
+2. Change these three lines. **Help** in SliceLink shows them filled in.
+
+   | Line | Set it to |
+   |---|---|
+   | `FlexIP` | The address SliceLink shows |
+   | `FlexPort` | The port of the Morconi's entry in SliceLink, normally 4992 |
+   | `FlexDelay` | 3000, to give SmartLink time to connect |
+
+3. Leave `Use DNS` set to `FALSE`.
+4. Save the file, put the card back and restart the Morconi. After you click
+   **Allow** it tries again by itself.
+5. The Morconi sends "K" or "C" in Morse, depending on its firmware, when it has
+   reached the radio.
+6. Connect a dummy load or set low power, put the transmit slice in CW with break-in
+   on, and send a few characters.
+
+There is a complete [example file](#example-morconicfg) below.
+
+## If something doesn't work
+
+| What you see | What to do |
+|---|---|
+| **No internet connection** in red | The PC is offline. SliceLink reconnects by itself. |
+| Nothing under the client's entry | Check that **Local gateway** is on (green), that the device has the address and port SliceLink shows, and that both are on the same network. If the PC has more than one network, choose the device's in **Settings > Listen on**. |
+| The app doesn't list the radio | SliceLink isn't announced on the network. The app must let you enter an IP address. |
+| "Tried to connect and was refused" | Click **Allow**. If the device's address has changed, allow the new one. |
+| **Port In Use** | Another program has that port. Close it, or use **Edit...** to choose another port and change the device to match. |
+| "The radio's site needs port forwarding or UPnP" | Fix SmartLink at the radio's site. SmartSDR shows its SmartLink port status. |
+| Fails when the PC is at the radio's own site | The connection goes out to the internet and back, which some routers don't allow. Try from another site. |
+| Morconi connected, but no CW | Check that SmartSDR or a Maestro is connected, the slice is in CW and break-in is on. Then try a larger `FlexDelay`. |
+| "The radio's certificate has changed" | Expected after some firmware updates or a radio swap. If you know why, use **Settings > Forget certificate**. |
+| "The client stopped responding" | The device lost power or its network. It can reconnect when it is back. |
+| No audio, meters or panadapter in an app | Check the radio's UDP port forward. If the app runs on the SliceLink PC, close SmartSDR and DAX there, as they use the same UDP ports. |
+
+If you're still stuck, turn on **Settings > Capture radio commands in the log**, try
+again, and look at **Log...**. **Folder** opens the daily files, which are kept for
+14 days. They contain your radio's serial number and network addresses, so check
+them before posting one publicly.
+
+## Transmit safely
+
+- **Keep another way to stop the radio.** If a client disconnects while
+  transmitting, SliceLink tells the radio to stop. If the client loses power or its
+  network, SliceLink needs about 11 seconds to notice. If the PC's own connection
+  fails, SliceLink can't reach the radio at all.
+- **Client ports have no password.** Any device you allow has full control of the
+  radio. Never forward these ports from the internet.
+- Commands to the radio are encrypted. Audio and panadapter streams are not:
+  SmartLink sends them as plain UDP.
+
+## The main window
+
+- **Client list.** One entry per device, each with its own port. Use **Add...** for
+  a second device; SliceLink suggests a free port. **Drop** disconnects a device.
+- **Round trip.** The time from this PC to the radio and back, averaged over one
+  second. SliceLink times the replies to the client's own pings and CW commands, so
+  it sends nothing extra. It does not include the hop from the device to the PC,
+  and shows "–" for a client that sends neither.
+- **Auto reconnect** (Settings, on by default). Retries SmartLink, busy ports and a
+  changed PC address. If the link drops while a device is connected, SliceLink
+  closes that connection and the device has to connect again.
+- **Check for updates** (Settings). Looks for a newer release on GitHub, asks before
+  installing it, and checks the download's SHA-256.
+
+## Example MORCONI.CFG
+
+Version 1.5 of the file, by N5NHJ. The lines to change are marked `<<<`.
+
+```ini
+; MORCONI Config file for Flex radios
+; Version 1.5
+;
+; N5NHJ Feb 1,2025
+;
+Startup Delay: 250           ; Allows peripheral equipment to settle at power up. Default 250ms
+Debounce: 0                  ; 0 if using Electronic Keyers, 30ms should be ok for straight key or "bug", 5ms for paddles (Default=0)
+Sidetone: ON                 ; ON, OFF
+Sidetone Freq: 600           ; Hz 100 - 2000
+Sidetone Volume: 80          ; 0 - 100
+Keyer Enabled: 0             ; MORCONI internal keyer 0=disabled, 1=IAMBIC, 2=CURTIS A, 3=CURTIS B, 4=LOGIKEY CMOS SUPERKEYER, 5=ULTIMATIC
+Keyer Minspeed: 15           ; Min speed for the internal keyer
+Keyer Maxspeed: 45           ; Max speed for the internal keyer
+Keyer Weight: 50             ; dot/space ratio
+Keyer Reverse: FALSE         ; Reverse the Dot/Dash pins
+Keyer KFactor: 0             ; milliseconds to compensate for Transmitter delay
+Keyer LogiFactor: 33         ; Logikeyer Dash memory delay, % of the dash time. Very sensitive!
+PCKeyer: 0                   ; Computer keying option 0=disabled, 1=RTS, 2=DTR
+Memory1: CQ DE N5NHJ K       ; Memory button 1 <NOT SUPPORTED YET>
+Memory2: 5NN                 ; Memory button 2 <NOT SUPPORTED YET>
+Memory3: TU                  ; Memory button 3 <NOT SUPPORTED YET>
+Memory4: DE N5NHJ            ; Memory button 4 <NOT SUPPORTED YET>
+Use DNS: FALSE               ; Enable or disable Flex Radio or Router DNS name lookup
+;FlexURL: myradio.mydomain.com; Local or remote FLex Radio or Router DNS name
+FlexIP: 192.168.1.20         ; <<< the address SliceLink shows
+FlexPort: 4992               ; <<< the port of the Morconi's entry in SliceLink
+FlexDelay: 3000              ; <<< time for SmartLink to connect, in milliseconds
+FlexTimeOut: 1000            ; TCP Connection delay
+Static IP: FALSE             ; True, False. Static IP or DHCP configuration for the Teensy interface
+TeensyDebug: FALSE           ; Enable debug messages to the Teensy serial console
+; The following TCP/IP parameters are used only if Static IP is true or if the DHCP server is not responding
+TeensyIP: 10.10.10.2
+TeensyGateway: 10.10.10.254
+TeensyMask: 255.255.255.0
+TeensyDNS: 8.8.8.8
+```
+
+## Using another app or device
+
+| Client | Status |
+|---|---|
+| Morconi | Works: it has keyed an AU-520 over SmartLink |
+| DXLab Commander | Not tested yet. It has boxes for the radio's IP address and port. |
+| Other loggers without SmartLink, such as DXLog | Not tested yet. They should connect if they let you enter the radio's IP address. |
+| Apps that only find radios automatically | Won't work: SliceLink does not announce itself |
+
+Enter the PC's address and the port SliceLink shows wherever the app asks for the
+radio's.
+
+SliceLink behaves like a radio on the local network, so a client needs no changes
+if it:
+
+- connects by TCP to an address and port you can set
+- waits for the radio's usual greeting, the `V` (version) and `H` (handle) lines,
+  before sending commands. Over SmartLink these take longer, about 0.3 seconds in our
+  test, and SliceLink holds the client for up to 45 seconds if it has to retry
+- asks for streams with `client udpport`, or by registering over UDP. Streams arrive
+  from the PC's address, normally from UDP port 4993, and the client sends its own to
+  UDP port 4991.
+
+Up to 8 clients can connect at once, but the radio's own client limits still apply.
+
+## Technical details
+
+Each client gets its own SmartLink connection, so the radio counts it as a separate
+client. Lines pass through unchanged, except:
+
+| Client sends | SliceLink does |
+|---|---|
+| `client udpport N` | Answers it itself. SmartLink has no such command; SliceLink registers its own UDP port with `client udp_register` and passes the radio's streams on to port N. |
+| `client ip` | Replaces the public address in the reply with the client's LAN address. |
+
+- SliceLink uses the TCP ports in the list, and UDP 4991, 4992 and 4993, on one LAN
+  address. It does not announce itself on the network.
+- When a session ends, SliceLink unkeys if needed, sends the radio the `0x04`
+  goodbye marker, closes the connection and stops the UDP registration.
+- The sign-in key is encrypted for your Windows user. The radio's certificate is
+  remembered on first use.
+- To detect an internet outage, SliceLink opens a connection to google.com, cnn.com
+  or cloudflare.com every 30 seconds. It requests no page.
+
+### Build
+
+Needs Go and Wails v2. A copy built from this repository alone cannot sign in to
+SmartLink; use a released exe for that.
+
+```sh
+sh build.sh
+go test ./...
+```
+
+## License
+
+[MIT](LICENSE)

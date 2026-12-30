@@ -1,0 +1,17 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "SliceLink",
+  "outputfilename": "SliceLink",
+  "frontend:install": "",
+  "frontend:build": "",
+  "frontend:dir": "frontend",
+  "wailsjsdir": "",
+  "author": {
+    "name": "Michael VA3MW"
+  },
+  "info": {
+    "productName": "SliceLink",
+    "productVersion": "0.4.1",
+    "comments": "SmartLink gateway for raw FlexRadio API clients"
+  }
+}

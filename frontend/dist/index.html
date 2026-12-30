@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SliceLink</title>
+<style>
+/* Styled after SmartSDR CAT / DAX: light Windows panel, list of port tiles. */
+:root {
+  --win: #ececec; --panel: #ffffff; --line: #c9c9c9; --line2: #e2e2e2;
+  --text: #1e1e1e; --dim: #6b6b6b; --sel: #dcebfb;
+  --blue: #1565d8; --red: #e0211b; --green: #3e8e3e; --grey: #8a8a8a;
+  --btn: #3a3a3a; --btn-h: #555;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--win); color: var(--text);
+  font: 12px "Segoe UI", system-ui, sans-serif; }
+body { display: flex; flex-direction: column; padding: 6px 8px 8px; gap: 6px; user-select: none; }
+input, #log { user-select: text; }
+button { font: inherit; cursor: pointer; }
+select, input[type=text], input[type=number] { font: inherit; border: 1px solid #a9a9a9; border-radius: 2px;
+  background: #fff; color: var(--text); padding: 2px 4px; }
+input[type=number] { width: 72px; }
+.top { display: flex; justify-content: flex-end; gap: 14px; }
+#toast.ok { background: #eef7ee; border-color: #2e7d32; color: #1b5e20; }
+[hidden] { display: none !important; }
+.steps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.cfg { margin: 6px 0; padding: 8px; background: #f4f4f4; border: 1px solid var(--line); font: 600 14px/1.5 var(--mono); user-select: text; }
+.link { background: none; border: none; color: var(--text); display: flex; align-items: center; gap: 4px; padding: 0; }
+.link:hover { color: var(--blue); }
+.radio { display: flex; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line);
+  padding: 8px 10px; min-height: 64px; }
+.radio .txt { line-height: 1.35; font-size: 12.5px; }
+.radio .txt .dim { color: var(--dim); }
+.station { display: flex; align-items: center; gap: 6px; padding: 2px 2px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.station select { flex: 1; min-width: 0; }
+.dot { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #9a9a9a, #555); flex: none; }
+.dot.on { background: radial-gradient(circle at 35% 35%, #7fb2ff, #1d4fbf); }
+.dot.busy { background: radial-gradient(circle at 35% 35%, #ffd27a, #c88700); }
+.txstrip { background: var(--panel); border: 1px solid var(--line); padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; }
+.txhead { display: flex; justify-content: space-between; align-items: center; }
+.txhead b { font-weight: 600; }
+#txState.on { color: var(--red); font-weight: 600; }
+.dim { color: var(--dim); }
+.list { flex: 1; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); min-height: 120px; }
+.item { display: flex; gap: 10px; padding: 8px 8px; border-bottom: 1px solid var(--line2); position: relative; }
+.item.sel { background: var(--sel); }
+.tile { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 26px; font-weight: 400; background: var(--blue); }
+.tile.err { background: var(--grey); }
+.tile.tx { background: var(--red); }
+.item .body { flex: 1; min-width: 0; line-height: 1.4; }
+.item .name { font-size: 12.5px; }
+.item .meter { height: 4px; background: #e6e6e6; margin-top: 4px; width: 100%; }
+.item .meter > div { height: 100%; width: 0; background: #2fa84f; transition: width .2s; }
+.pills { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; }
+.pill { color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 3px; background: var(--red); white-space: nowrap; }
+.pill.blue { background: var(--blue); } .pill.green { background: var(--green); }
+.buttons { display: flex; justify-content: space-between; gap: 6px; }
+.btn { background: var(--btn); color: #fff; border: none; border-radius: 4px; padding: 5px 0; flex: 1; }
+.btn:hover:not(:disabled) { background: var(--btn-h); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.light { background: #fff; color: var(--text); border: 1px solid #a9a9a9; }
+/* dialogs */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.25); display: none; z-index: 10; }
+.modal.open { display: flex; }
+.dlg { background: var(--win); border: 1px solid #888; margin: auto; width: calc(100% - 20px); max-height: calc(100% - 20px);
+  display: flex; flex-direction: column; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.dlg h3 { margin: 0; padding: 8px 10px; font-size: 13px; font-weight: 600; background: #fff; border-bottom: 1px solid var(--line); }
+.dlg .content { padding: 10px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.dlg .foot { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.field { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 6px; }
+.field label { color: var(--dim); }
+.group { border: 1px solid var(--line); background: #fff; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.group > b { font-weight: 600; }
+.slider { display: flex; align-items: center; gap: 6px; }
+.slider input { flex: 1; }
+.lvl { height: 8px; background: #20262e; position: relative; }
+.lvl > div { height: 100%; width: 0; background: linear-gradient(90deg, #2fa84f 70%, #e8c21b 85%, #e0211b); transition: width .2s; }
+.hint { color: var(--dim); font-size: 11px; }
+.err-text { color: var(--red); }
+.ok-text { color: #2e7d32; }
+/* log view */
+#logDlg .dlg { width: calc(100% - 12px); height: calc(100% - 12px); max-height: none; }
+#logbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+#log { flex: 1; overflow: auto; background: #fff; font: 11.5px var(--mono); padding: 4px 8px; white-space: pre-wrap;
+  word-break: break-word; outline: none; border-top: none; }
+.l .t { color: #888; } .l .s { color: #1f5fa8; }
+.l.TRAFFIC { color: #7a7a7a; } .l.DEBUG { color: #555; }
+.l.WARN { color: #a86b00; } .l.ERROR { color: var(--red); }
+#toast { position: fixed; left: 8px; right: 8px; bottom: 44px; background: #fff3f2; border: 1px solid var(--red); color: #7a0d09;
+  padding: 8px 10px; display: none; z-index: 20; }
+
+.pw { font: inherit; border: 1px solid #a9a9a9; border-radius: 2px; background: #fff; color: var(--text); padding: 2px 4px; width: 100%; }
+.dlg input[type=text] { width: 100%; }
+#logbar input[type=text] { width: 120px; }
+.strip { background: var(--panel); border: 1px solid var(--line); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.strip .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.addr { font: 600 17px var(--mono); user-select: text; }
+.switch { width: 40px; height: 20px; border-radius: 10px; border: none; background: #9a9a9a; position: relative; flex: none; padding: 0; }
+.switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.switch[aria-checked=true] { background: var(--green); } .switch[aria-checked=true]::after { left: 22px; }
+.tile.wait { background: #c88700; }
+.small { background: #fff; border: 1px solid #a9a9a9; border-radius: 3px; padding: 2px 8px; flex: none; }
+.offline { background: var(--red); color: #fff; font-weight: 600; text-align: center; padding: 6px 8px; }
+.tile.off { background: var(--grey); }
+.tile.on { background: var(--green); }
+.cl { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.cl > span { flex: 1; min-width: 0; }
+.empty { padding: 14px 10px; color: var(--dim); line-height: 1.45; }
+textarea { font: 12px var(--mono); width: 100%; border: 1px solid #a9a9a9; border-radius: 2px; resize: vertical; user-select: text; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+</style>
+</head>
+<body>
+<div class="top"><button class="link" id="btnHelp" title="How to connect a device or app">Help</button><button class="link" id="btnSettings" title="Settings">Settings <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
+
+<div class="offline" id="offline" role="alert" hidden>No internet connection</div>
+
+<div class="radio"><svg width="86" height="44" viewBox="0 0 86 44" aria-hidden="true">
+    <rect x="2" y="6" width="82" height="34" rx="3" fill="#2b2d31"/>
+    <rect x="2" y="6" width="82" height="5" rx="2" fill="#3b3e44"/>
+    <rect x="8" y="16" width="34" height="14" rx="1" fill="#11161c"/>
+    <rect x="10" y="18" width="30" height="2" fill="#2e6fd1" opacity=".7"/>
+    <circle cx="62" cy="24" r="8" fill="#17191c" stroke="#4a4d53"/>
+    <circle cx="76" cy="20" r="2" fill="#4a4d53"/><circle cx="76" cy="28" r="2" fill="#4a4d53"/>
+    <rect x="6" y="40" width="8" height="3" fill="#1b1c1f"/><rect x="72" y="40" width="8" height="3" fill="#1b1c1f"/>
+  </svg>
+  <div class="txt" id="radioTxt"></div>
+</div>
+
+<div class="station">
+  <span class="dot" id="linkDot"></span>
+  <span id="linkTxt" style="flex:1"></span>
+  <button class="small" id="btnSign">Sign in...</button>
+</div>
+<div class="station">
+  <label for="radioSel">Radio:</label>
+  <select id="radioSel"></select>
+</div>
+
+<div class="strip">
+  <div class="row"><b id="gwLabel">Local gateway</b><button class="switch" id="gwOn" role="switch" aria-checked="false" aria-labelledby="gwLabel"></button></div>
+  <div id="gwTxt"></div>
+</div>
+
+<div class="list" id="list"></div>
+
+<div class="buttons">
+  <button class="btn" id="btnAdd">Add...</button>
+  <button class="btn" id="btnEdit">Edit...</button>
+  <button class="btn" id="btnLog">Log...</button>
+  <button class="btn" id="btnRemove">Remove</button>
+</div>
+
+<!-- Sign in -->
+<div class="modal" id="signDlg"><form class="dlg" id="signForm">
+  <h3>Sign in to SmartLink</h3>
+  <div class="content">
+    <div class="field"><label for="sEmail">Email</label><input id="sEmail" type="text" autocomplete="username" spellcheck="false"></div>
+    <div class="field"><label for="sPass">Password</label><input id="sPass" class="pw" type="password" autocomplete="off"></div>
+    <div class="hint">Use your FlexRadio SmartLink account. The password is not saved; SliceLink keeps an encrypted sign-in key on this PC.</div>
+    <div class="err-text" id="sErr" role="alert"></div>
+  </div>
+  <div class="foot"><span style="flex:1"></span>
+    <button class="btn" id="sOk" type="submit" style="flex:0 0 72px">Sign in</button>
+    <button class="btn light" id="sCancel" type="button" style="flex:0 0 72px">Cancel</button>
+  </div>
+</form></div>
+
+<!-- Client port -->
+<div class="modal" id="portDlg"><form class="dlg" id="portForm">
+  <h3 id="portTitle"></h3>
+  <div class="content">
+    <div class="field"><label for="pName">Name</label><input id="pName" type="text" maxlength="24" spellcheck="false" placeholder="Morconi"></div>
+    <div class="field"><label for="pPort">TCP port</label><input id="pPort" type="number" min="1024" max="65535"></div>
+    <div class="group">
+      <div>Enter this in the client:</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="dim" style="width:68px">IP address</span><span style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="addr" style="font-size:15px" id="pIp"></span><button class="small" type="button" id="pCopy">Copy</button></span></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="dim" style="width:68px">Port</span><span class="addr" style="font-size:15px" id="pHint"></span></div>
+      <div class="hint" id="pNote"></div>
+    </div>
+    <div id="pFree" role="status"></div>
+    <div class="err-text" id="pErr" role="alert"></div>
+  </div>
+  <div class="foot"><span style="flex:1"></span>
+    <button class="btn" type="submit" style="flex:0 0 72px">OK</button>
+    <button class="btn light" id="pCancel" type="button" style="flex:0 0 72px">Cancel</button>
+  </div>
+</form></div>
+
+<!-- Help -->
+<div class="modal" id="helpDlg"><div class="dlg">
+  <h3>Connect a device or app</h3>
+  <div class="content">
+    <div class="field" id="hPick"><label for="hPort">Client</label><select id="hPort"></select></div>
+    <ol class="steps">
+      <li>Turn on <b>Local gateway</b> in the main window (green). It must stay on, or nothing can connect.
+        <div class="err-text" id="hOff">It is off now.</div></li>
+      <li>In the device or app, enter this as the radio's address:
+        <pre class="cfg" id="hAddr"></pre>
+        <button class="small" type="button" id="hCopyIp">Copy IP address</button></li>
+      <li>Connect. The first try is refused: click <b>Allow</b> next to its address in the list, then connect again.</li>
+    </ol>
+    <details class="group" id="hMor"><summary><b>Morconi settings</b></summary>
+      <div>Put the Morconi's SD card in this PC, open <b>MORCONI.CFG</b> in Notepad and change these lines:</div>
+      <pre class="cfg" id="hCfg"></pre>
+      <button class="small" type="button" id="hCopy" style="align-self:flex-start">Copy lines</button>
+      <div class="hint">Leave <b>Use DNS</b> set to FALSE. Save, put the card back and restart the Morconi. After <b>Allow</b> it tries again by itself. If it connects but does not key, try a larger FlexDelay. The radio must be in CW mode with break-in on.</div>
+    </details>
+    <div class="hint" id="hNote"></div>
+  </div>
+  <div class="foot"><span style="flex:1"></span>
+    <button class="btn" id="hClose" style="flex:0 0 72px">Close</button>
+  </div>
+</div></div>
+
+<!-- Settings -->
+<div class="modal" id="setDlg"><div class="dlg">
+  <h3>Settings</h3>
+  <div class="content">
+    <div class="group">
+      <b>Local gateway</b>
+      <div class="field"><label for="listenIp">Listen on</label><select id="listenIp"></select></div>
+      <label title="Keep trying SmartLink, the radio and the client ports after a dropout. A client whose connection was lost has to connect again itself."><input id="autoRe" type="checkbox"> Auto reconnect</label>
+    </div>
+    <div class="group">
+      <b><label for="allow">Allowed clients</label></b>
+      <textarea id="allow" rows="4" spellcheck="false" placeholder="192.168.1.50"></textarea>
+      <div class="hint">One address or range per line. Client ports have no password, so an allowed device has full control of the radio, including transmit. Never forward these ports from the internet.</div>
+    </div>
+    <div class="group">
+      <b>Advanced</b>
+      <button class="btn light" id="btnForget" title="Use this only if you know why the radio's certificate changed, such as new firmware">Forget certificate</button>
+      <label><input id="logTraffic" type="checkbox"> Capture radio commands in the log</label>
+    </div>
+    <div class="group"><b>Updates</b><div class="hint" id="aboutLine"></div>
+      <button class="btn light" id="btnUpdate">Check for updates</button></div>
+  </div>
+  <div class="foot"><span style="flex:1"></span>
+    <button class="btn" id="setSave" style="flex:0 0 72px">Save</button>
+    <button class="btn light" id="setClose" style="flex:0 0 72px">Cancel</button>
+  </div>
+</div></div>
+
+<!-- Log -->
+<div class="modal" id="logDlg"><div class="dlg">
+  <h3>Log</h3>
+  <div id="logbar">
+    <select id="logLevel">
+      <option value="0">Traffic +</option><option value="1">Debug +</option>
+      <option value="2" selected>Info +</option><option value="3">Warnings +</option><option value="4">Errors</option>
+    </select>
+    <input id="logFilter" type="text" placeholder="filter" style="width:120px">
+    <label><input id="logFollow" type="checkbox" checked> Follow</label>
+    <span style="flex:1"></span>
+    <button class="btn light" id="btnCopyLog" style="flex:0 0 auto;padding:4px 10px">Copy</button>
+    <button class="btn light" id="btnClearLog" style="flex:0 0 auto;padding:4px 10px">Clear</button>
+    <button class="btn light" id="btnLogFolder" style="flex:0 0 auto;padding:4px 10px">Folder</button>
+    <button class="btn" id="btnLogClose" style="flex:0 0 auto;padding:4px 12px">Close</button>
+  </div>
+  <div id="log" tabindex="0"></div>
+</div></div>
+
+<div id="toast" role="alert"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const api = () => window.go.main.App;
+const LEVELS = { TRAFFIC: 0, DEBUG: 1, INFO: 2, WARN: 3, ERROR: 4 };
+const MAXLOG = 4000;
+let status = null, selected = 0;
+let logEntries = [], lastLogId = 0;
+
+function toast(msg, ok) {
+  const t = $("toast"); t.classList.toggle("ok", !!ok); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 6000);
+}
+async function call(fn, ...args) {
+  try { return await api()[fn](...args); } catch (e) { toast(String(e)); throw e; }
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const setOptions = (sel, items, value) => {
+  sel.innerHTML = items.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  sel.value = value;
+};
+const open = id => $(id).classList.add("open");
+const close = id => $(id).classList.remove("open");
+const isOpen = id => $(id).classList.contains("open");
+const size = n => n < 1e3 ? n + " B" : n < 1e6 ? (n / 1e3).toFixed(1) + " kB" : (n / 1e6).toFixed(1) + " MB";
+const setHTML = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } }; // keeps focus and hover
+
+// ---------- main view ----------
+function onStatus(s) {
+  status = s;
+  const { link, gateway: g, config: c } = s;
+  $("offline").hidden = s.internet !== "down";
+  const r = link.radios.find(x => x.serial === c.radio_serial);
+
+  setHTML($("radioTxt"), r ? `${esc(r.model)}<br>${esc(r.nickname)}<br>${esc(r.callsign)} <span class="dim">${esc(r.status.replace(/_/g, " "))}</span>`
+    : `<span class="dim">${link.state === "online" ? "No radio selected" : "Not connected"}</span>`);
+
+  const signedOut = link.state === "signed_out", offline = link.state === "offline";
+  $("linkDot").className = "dot" + (link.state === "online" ? " on" : signedOut || offline ? "" : " busy");
+  $("linkTxt").textContent = link.state === "online" ? `SmartLink: ${link.callsign || "signed in"}` : signedOut ? "Not signed in to SmartLink" : offline ? "SmartLink connection lost" : "Connecting to SmartLink…";
+  $("linkTxt").title = link.error;
+  $("btnSign").textContent = signedOut ? "Sign in..." : offline ? "Connect" : "Sign out";
+
+  const sel = $("radioSel");
+  if (document.activeElement !== sel) {
+    const items = link.radios.map(x => [x.serial, `${x.model} ${x.nickname}${x.tls_port ? "" : " (no port forwarding)"}`]);
+    if (!r) items.unshift([c.radio_serial, c.radio_serial ? `${c.radio_serial} (offline)` : link.radios.length ? "— select radio —" : "— none —"]);
+    const key = JSON.stringify([items, c.radio_serial]);
+    if (sel._k !== key) { sel._k = key; setOptions(sel, items, c.radio_serial); }
+  }
+
+  $("gwOn").setAttribute("aria-checked", g.running);
+  let t = g.running ? `<span class="dim">Clients connect to this PC at</span><br><span class="addr">${esc(g.ip)}</span>` : `<span class="dim">Off. Turn on to let local clients reach the radio.</span>`;
+  if (g.running && r && !r.tls_port) t += `<div class="err-text">The radio's site needs port forwarding or UPnP for SmartLink.</div>`;
+  if (g.error) t += `<div class="err-text">${esc(g.error)}</div>`;
+  setHTML($("gwTxt"), t);
+  renderList(g);
+  if (isOpen("portDlg")) portHint();
+  $("aboutLine").textContent = `SliceLink ${s.version}`;
+}
+
+function renderList(g) {
+  const ports = status.config.ports;
+  selected = Math.max(0, Math.min(selected, ports.length - 1));
+  $("btnEdit").disabled = $("btnRemove").disabled = !ports.length;
+  $("btnAdd").disabled = ports.length >= 8;
+  const errs = g.port_errors || {};
+  const rows = ports.map((p, i) => {
+    const cs = g.clients.filter(c => c.port === p.port), err = errs[p.port];
+    const tx = cs.some(c => c.keyed), up = cs.some(c => c.state === "Connected");
+    const tile = err || !g.running ? " off" : tx ? " tx" : up ? " on" : cs.length ? " wait" : "";
+    const clients = cs.map(c => `<div class="cl"><span title="Handle ${esc(c.handle || "none yet")}; commands ${size(c.to_radio)} out, ${size(c.to_client)} in">Client: ${esc(c.ip)} <span class="dim">${esc(c.state)}</span><br>
+        <span class="dim" title="From this PC to the radio and back, averaged over 1 second. Measured from the client's own commands, so nothing extra is sent.">Round trip: ${c.rtt_ms ? `${c.rtt_ms < 10 ? c.rtt_ms.toFixed(1) : Math.round(c.rtt_ms)} ms` : "–"}</span><br>
+        <span class="dim">Streams: ${size(c.udp_to_client)} in, ${size(c.udp_to_radio)} out${c.dropped ? `, ${c.dropped} dropped` : ""}</span></span>
+        <button class="small" data-kick="${c.id}" title="Disconnect this client">Drop</button></div>`).join("");
+    const pills = err ? `<span class="pill" title="${esc(err)}">Port In Use</span>` : tx ? `<span class="pill">TX</span>` : "";
+    return `<div class="item${i === selected ? " sel" : ""}" data-i="${i}">
+      <div class="tile${tile}">${esc(p.name[0].toUpperCase())}</div>
+      <div class="body"><div class="name"><b>${esc(p.name)}</b></div>
+        <div>TCP: Port ${p.port}</div>
+        ${clients || `<div class="dim">Client: (None)</div>`}</div>
+      <div class="pills"${cs.length ? ` style="top:8px;bottom:auto"` : ""}>${pills}</div></div>`;
+  }).concat(g.blocked.filter(ip => !status.config.allow.includes(ip)).map(ip => `<div class="item"><div class="tile err">!</div>
+      <div class="body"><div class="name">${esc(ip)}</div><div class="dim">Tried to connect and was refused</div></div>
+      <button class="small" data-allow="${esc(ip)}" style="align-self:center">Allow</button></div>`));
+  setHTML($("list"), rows.join("") || `<div class="empty">No client ports. Use Add to create one for each device.</div>`);
+}
+$("list").onclick = e => {
+  const allow = e.target.closest("[data-allow]"), row = e.target.closest("[data-i]"), kick = e.target.closest("[data-kick]");
+  if (kick) return call("DisconnectClient", +kick.dataset.kick).catch(() => {});
+  if (allow) {
+    const ip = allow.dataset.allow;
+    if (confirm(`Allow ${ip}?\n\nIt will have full control of the radio, including transmit.`)) call("AllowClient", ip).then(refresh, () => {});
+  } else if (row) { selected = +row.dataset.i; renderList(status.gateway); }
+};
+const refresh = async () => onStatus(await call("GetStatus"));
+$("radioSel").onchange = async () => {
+  const v = $("radioSel").value; $("radioSel").blur();
+  await call("SelectRadio", v).catch(() => {}); refresh();
+};
+$("gwOn").onclick = async () => {
+  $("gwOn").disabled = true;
+  await call("SetEnabled", !status.gateway.running).catch(() => {});
+  $("gwOn").disabled = false; refresh();
+};
+
+// ---------- client ports ----------
+let editing = -1;
+function openPort(i, p) {
+  editing = i;
+  $("portTitle").textContent = i < 0 ? "Add client" : `Edit ${p.name}`;
+  $("pName").value = p.name; $("pPort").value = p.port; $("pErr").textContent = "";
+  portHint(); checkPort(); open("portDlg"); $("pName").focus(); $("pName").select();
+}
+const portHint = () => {
+  const ip = status.client_ip, others = status.local_ips.filter(x => x !== ip);
+  $("pIp").textContent = ip || "No network"; $("pCopy").hidden = !ip;
+  $("pHint").textContent = $("pPort").value;
+  const notes = [];
+  if (!status.gateway.running) notes.push("The local gateway is off. Turn it on before connecting.");
+  if (others.length) notes.push(`This PC is also on ${others.join(" and ")}. If the client is on one of those networks, change Settings > Listen on.`);
+  $("pNote").textContent = notes.join(" ");
+};
+$("pCopy").onclick = () => navigator.clipboard.writeText(status.client_ip).then(() => toast("IP address copied", true));
+let portCheck = 0;
+const checkPort = async () => {
+  const n = ++portCheck, port = +$("pPort").value;
+  const bad = await api().CheckPort(editing, port).catch(String);
+  if (n !== portCheck) return; // a newer check is running
+  $("pFree").textContent = bad || `Port ${port} is available`;
+  $("pFree").className = bad ? "err-text" : "ok-text";
+};
+let portTimer;
+$("pPort").oninput = () => {
+  portHint(); portCheck++; $("pFree").textContent = "";
+  clearTimeout(portTimer); portTimer = setTimeout(checkPort, 250);
+};
+$("btnAdd").onclick = async () => openPort(-1, await call("SuggestPort"));
+$("btnEdit").onclick = () => openPort(selected, status.config.ports[selected]);
+$("list").ondblclick = e => { if (e.target.closest("[data-i]") && !e.target.closest("button")) $("btnEdit").click(); };
+$("pCancel").onclick = () => close("portDlg");
+$("portForm").onsubmit = async e => {
+  e.preventDefault();
+  const old = status.config.ports[editing], port = +$("pPort").value;
+  const n = old ? status.gateway.clients.filter(c => c.port === old.port).length : 0;
+  if (n && port !== old.port && !confirm(`Changing the port disconnects ${old.name}. Continue?`)) return;
+  try { await api().SavePort(editing, { name: $("pName").value, port }); }
+  catch (err) { $("pErr").textContent = String(err); return; }
+  if (editing < 0) selected = status.config.ports.length;
+  close("portDlg"); refresh();
+};
+$("btnRemove").onclick = async () => {
+  const p = status.config.ports[selected];
+  if (!confirm(`Remove ${p.name} (port ${p.port})? Anything connected to it will be disconnected.`)) return;
+  await call("RemovePort", selected).catch(() => {}); refresh();
+};
+
+// ---------- sign in ----------
+$("btnSign").onclick = async () => {
+  if (status.link.state === "offline") { await call("ConnectNow").catch(() => {}); return refresh(); }
+  if (status.link.state !== "signed_out") { await call("Logout").catch(() => {}); return refresh(); }
+  $("sEmail").value = status.config.email; $("sPass").value = "";
+  $("sErr").textContent = "";
+  open("signDlg"); $(status.config.email ? "sPass" : "sEmail").focus();
+};
+const cancelSign = () => { $("sPass").value = ""; close("signDlg"); };
+$("sCancel").onclick = cancelSign;
+$("signForm").onsubmit = async e => {
+  e.preventDefault();
+  $("sOk").disabled = true; $("sErr").textContent = "";
+  try { await api().Login($("sEmail").value, $("sPass").value); cancelSign(); refresh(); }
+  catch (err) { $("sErr").textContent = String(err); }
+  finally { $("sPass").value = ""; $("sOk").disabled = false; }
+};
+
+// ---------- help ----------
+const helpText = () => `FlexIP: ${status.client_ip}\nFlexPort: ${$("hPort").value}\nFlexDelay: 3000`;
+const helpFill = () => {
+  const ip = status.client_ip, notes = [];
+  const none = "This PC has no network connection.";
+  $("hAddr").textContent = ip ? `IP address: ${ip}\nPort: ${$("hPort").value}` : none;
+  $("hCfg").textContent = ip ? helpText() : none;
+  $("hCopy").hidden = $("hCopyIp").hidden = !ip;
+  const others = status.local_ips.filter(x => x !== ip);
+  if (others.length) notes.push(`This PC is also on ${others.join(" and ")}. If the device is on one of those networks, change Settings > Listen on first.`);
+  notes.push("If this PC's address changes, the device's setting has to change too, so reserve the address in your router. Apps that only find radios automatically will not see SliceLink.");
+  $("hNote").textContent = notes.join(" ");
+  $("hOff").hidden = status.gateway.running;
+};
+$("btnHelp").onclick = async () => {
+  await refresh();
+  const ports = status.config.ports;
+  setOptions($("hPort"), ports.map(p => [String(p.port), `${p.name} (port ${p.port})`]), String((ports[selected] || ports[0] || {}).port || ""));
+  $("hPick").hidden = ports.length < 2;
+  if (!ports.length) return toast("Add a client first");
+  $("hMor").open = ports.some(p => /morconi/i.test(p.name));
+  helpFill(); open("helpDlg");
+};
+$("hPort").onchange = helpFill;
+$("hCopy").onclick = () => navigator.clipboard.writeText(helpText().replaceAll("\n", "\r\n")).then(() => toast("Lines copied", true));
+$("hCopyIp").onclick = () => navigator.clipboard.writeText(status.client_ip).then(() => toast("IP address copied", true));
+$("hClose").onclick = () => close("helpDlg");
+
+// ---------- settings ----------
+$("btnSettings").onclick = async () => {
+  await refresh();
+  const c = status.config, ips = status.local_ips.map(x => [x, x]);
+  if (c.listen_ip && !status.local_ips.includes(c.listen_ip)) ips.push([c.listen_ip, c.listen_ip + " (not present)"]);
+  setOptions($("listenIp"), [["", "Automatic"], ...ips], c.listen_ip);
+  $("allow").value = c.allow.join("\n");
+  $("logTraffic").checked = c.log_traffic; $("autoRe").checked = c.auto_reconnect;
+  $("btnForget").disabled = !c.pins[c.radio_serial];
+  open("setDlg");
+};
+$("setClose").onclick = () => close("setDlg");
+$("setSave").onclick = async () => {
+  try {
+    await call("SetOptions", { listen_ip: $("listenIp").value,
+      allow: $("allow").value.split(/[\s,]+/), log_traffic: $("logTraffic").checked, auto_reconnect: $("autoRe").checked });
+  } catch { return; }
+  close("setDlg"); refresh();
+};
+$("btnUpdate").onclick = async () => {
+  $("btnUpdate").disabled = true;
+  try { const m = await call("CheckForUpdates"); if (m) toast(m, true); } catch {} finally { $("btnUpdate").disabled = false; }
+};
+$("btnForget").onclick = async () => {
+  if (!confirm("Forget this radio's certificate?\n\nDo this only if you know why it changed, such as new firmware or a replaced radio.")) return;
+  await call("ForgetCertificate").catch(() => {}); $("btnForget").disabled = true;
+};
+
+// ---------- log ----------
+function logLine(e) {
+  return `<div class="l ${e.level}"><span class="t">${e.time}</span> ${e.level.padEnd(7)} <span class="s">${esc(e.source.padEnd(10))}</span> ${esc(e.msg)}</div>`;
+}
+function visible(e) {
+  const min = +$("logLevel").value, f = $("logFilter").value.toLowerCase();
+  return LEVELS[e.level] >= min && (!f || (e.msg + " " + e.source).toLowerCase().includes(f));
+}
+function redrawLog() {
+  $("log").innerHTML = logEntries.filter(visible).map(logLine).join("");
+  if ($("logFollow").checked) $("log").scrollTop = $("log").scrollHeight;
+}
+function addLogs(batch) {
+  batch = (batch || []).filter(e => e.id > lastLogId);
+  if (!batch.length) return;
+  lastLogId = batch[batch.length - 1].id;
+  logEntries.push(...batch);
+  if (logEntries.length > MAXLOG) logEntries = logEntries.slice(-MAXLOG);
+  if (!isOpen("logDlg")) return;
+  const log = $("log");
+  log.insertAdjacentHTML("beforeend", batch.filter(visible).map(logLine).join(""));
+  while (log.childElementCount > MAXLOG) log.firstElementChild.remove();
+  if ($("logFollow").checked) log.scrollTop = log.scrollHeight;
+}
+let savedSize = null;
+$("btnLog").onclick = async () => {
+  open("logDlg"); redrawLog(); $("log").focus();
+  // Widen the window while the log is open; restore it on close.
+  try {
+    savedSize = await window.runtime.WindowGetSize();
+    if (savedSize.w < 900) window.runtime.WindowSetSize(900, Math.max(savedSize.h, 640));
+  } catch { savedSize = null; }
+};
+$("btnLogClose").onclick = () => {
+  close("logDlg");
+  if (savedSize) window.runtime.WindowSetSize(savedSize.w, savedSize.h);
+};
+$("logLevel").onchange = redrawLog;
+$("logFilter").oninput = redrawLog;
+$("btnClearLog").onclick = () => { logEntries = []; $("log").innerHTML = ""; };
+$("btnCopyLog").onclick = () => {
+  const text = logEntries.filter(visible).map(e => `${e.time} ${e.level} ${e.source} ${e.msg}`).join("\n");
+  navigator.clipboard.writeText(text).then(() => toast("Log copied to clipboard", true));
+};
+$("btnLogFolder").onclick = () => call("OpenLogFolder");
+// Ctrl+A selects the log text only.
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+    e.preventDefault();
+    if (!isOpen("logDlg")) return;
+    const r = document.createRange(); r.selectNodeContents($("log"));
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  }
+  if (e.key === "Escape") { cancelSign(); close("portDlg"); close("setDlg"); close("helpDlg"); }
+});
+
+async function init() {
+  window.runtime.EventsOn("status", onStatus);
+  window.runtime.EventsOn("log", addLogs);
+  addLogs(await call("GetLogs", 0));
+  onStatus(await call("GetStatus"));
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+build/bin/
+frontend/wailsjs/
+*.exe
+*.log
+*.local
+.claude/
