@@ -50,7 +50,32 @@ Switch on **Local gateway**. It turns green and shows this PC's address.
 > **The local gateway must be on, and SliceLink must be running, or nothing can
 > connect.** SliceLink remembers the setting the next time it starts.
 
-If Windows Firewall asks, allow **private networks** only.
+### Let SliceLink through the firewall
+
+If the PC's firewall is on, it must let SliceLink accept connections, or the Morconi
+can't reach it. **You don't need to turn the firewall off.**
+
+**Windows Firewall** normally asks the first time you turn on the local gateway. Tick
+**Private networks** only and click **Allow access**. If it didn't ask, or you clicked
+Cancel:
+
+1. Open **Windows Security > Firewall & network protection > Allow an app through
+   firewall** and click **Change settings**.
+2. Find **SliceLink** in the list and tick it and its **Private** box. If it isn't
+   listed, use **Allow another app...** and browse to the SliceLink program.
+3. In **Settings > Network & internet**, open the properties of the network you use and
+   check that its type is **Private network**. On a public network, Windows ignores the
+   permission you just gave.
+
+Windows remembers this for each program file, so it can ask again after you install
+SliceLink or run a newer download.
+
+**Another firewall or security program:** allow incoming connections to SliceLink from
+your local network, on TCP and UDP, for each port in the client list (4992 for the
+first).
+
+This is only about the PC. Don't forward these ports in your router: SliceLink
+connects out to the radio by itself.
 
 ### 3. Point the Morconi at the PC
 
@@ -113,7 +138,8 @@ also use:
 - **Install SliceLink:** copies it to `C:\Program Files\SliceLink`, adds it to
   **VA3MW Tools** in the Start menu, offers a desktop shortcut and restarts from
   there. Windows asks for administrator permission. Your sign-in and settings are
-  kept. If Windows Firewall asks again, allow private networks only.
+  kept. If Windows Firewall asks again, [allow private networks](#let-slicelink-through-the-firewall)
+  only.
 - **Add to VA3MW Tools (Start menu)** and **Add desktop shortcut:** add a shortcut to
   the copy you are running, without installing it.
 - **Check for updates:** downloads a newer version, if there is one, and puts it in
@@ -127,7 +153,7 @@ its shortcuts and `%APPDATA%\SliceLink`, which holds its settings and logs.
 | What you see | What to do |
 |---|---|
 | **No internet connection** in red | The PC is offline. SliceLink reconnects by itself. |
-| Nothing under the client's entry | Check that **Local gateway** is on (green), that the device has the address and port SliceLink shows, and that both are on the same network. If the PC has more than one network, choose the device's in **Settings > Listen on**. |
+| Nothing under the client's entry | Check that **Local gateway** is on (green), that the device has the address and port SliceLink shows, that both are on the same network, and that the PC's [firewall lets SliceLink through](#let-slicelink-through-the-firewall). If the PC has more than one network, choose the device's in **Settings > Listen on**. |
 | The app doesn't list the radio | SliceLink isn't announced on the network. The app must let you enter an IP address. |
 | "Tried to connect and was refused" | Click **Allow**. If the device's address has changed, allow the new one. |
 | **Port In Use** | Another program has that port. Close it, or use **Edit...** to choose another port and change the device to match. |
