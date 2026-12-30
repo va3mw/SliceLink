@@ -17,7 +17,7 @@ SmartLink and passes the connection through.
 
 ![SliceLink with a Morconi connected](docs/main.jpg)
 
-**Status: 0.4.1, early version.** A Morconi has keyed an AU-520 through SliceLink
+**Status: 0.4.2, early version.** A Morconi has keyed an AU-520 through SliceLink
 over SmartLink. What happens when the connection is lost while transmitting has been
 tested only with a simulated radio. Please report problems in
 [Issues](https://github.com/va3mw/SliceLink/issues).
@@ -118,14 +118,17 @@ There is a complete [example file](#example-morconicfg) below.
 | "The radio's site needs port forwarding or UPnP" | Fix SmartLink at the radio's site. SmartSDR shows its SmartLink port status. |
 | Fails when the PC is at the radio's own site | The connection goes out to the internet and back, which some routers don't allow. Try from another site. |
 | Morconi connected, but no CW | Check that SmartSDR or a Maestro is connected, the slice is in CW and break-in is on. Then try a larger `FlexDelay`. |
-| "The radio's certificate has changed" | Expected after some firmware updates or a radio swap. If you know why, use **Settings > Forget certificate**. |
+| "The radio's certificate has changed" | Expected after some firmware updates or a radio swap. If you know why, click **Accept new certificate** under the message. |
 | "The client stopped responding" | The device lost power or its network. It can reconnect when it is back. |
 | No audio, meters or panadapter in an app | Check the radio's UDP port forward. If the app runs on the SliceLink PC, close SmartSDR and DAX there, as they use the same UDP ports. |
 
-If you're still stuck, turn on **Settings > Capture radio commands in the log**, try
-again, and look at **Log...**. **Folder** opens the daily files, which are kept for
-14 days. They contain your radio's serial number and network addresses, so check
-them before posting one publicly.
+If you're still stuck, look at **Log...**. **Folder** opens the daily files, which are
+kept for 14 days. To record every radio command as well, close SliceLink and start it
+from a command prompt with `-capture` after the file name. The log files contain your
+radio's serial number and network addresses, so check them before posting one
+publicly.
+
+Report problems as a [GitHub issue](https://github.com/va3mw/SliceLink/issues).
 
 ## Transmit safely
 
@@ -242,6 +245,12 @@ SmartLink; use a released exe for that.
 sh build.sh
 go test ./...
 ```
+
+## About
+
+Written by Michael Walker VA3MW and Claude. SliceLink is an independent project, not
+related to FlexRadio, which does not make or support it. FlexRadio, SmartSDR and
+SmartLink are trademarks of FlexRadio Systems.
 
 ## License
 

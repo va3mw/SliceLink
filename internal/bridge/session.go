@@ -35,7 +35,7 @@ const (
 	leaveWait    = 2 * time.Second
 )
 
-var errCertChanged = errors.New("the radio's certificate has changed; if you know why (new firmware or a replaced radio), use Forget certificate in Settings")
+var errCertChanged = errors.New("the radio's certificate has changed; if you know why (new firmware or a replaced radio), accept the new one")
 
 // session is one local client and its own SmartLink connection to the radio.
 type session struct {

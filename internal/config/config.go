@@ -19,9 +19,8 @@ const DefaultPort = 4992
 
 // Options are the settings edited together in the Settings dialog.
 type Options struct {
-	ListenIP   string   `json:"listen_ip"` // empty = pick the LAN address
-	Allow      []string `json:"allow"`     // client addresses or CIDR ranges
-	LogTraffic bool     `json:"log_traffic"`
+	ListenIP string   `json:"listen_ip"` // empty = pick the LAN address
+	Allow    []string `json:"allow"`     // client addresses or CIDR ranges
 
 	AutoReconnect bool `json:"auto_reconnect"`
 }

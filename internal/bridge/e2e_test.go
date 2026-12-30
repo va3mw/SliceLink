@@ -463,6 +463,22 @@ func TestRefusesChangedCertificate(t *testing.T) {
 	if len(x.radio.conns) != 0 {
 		t.Fatal("the handle was sent to an unverified radio")
 	}
+	if !x.bridge.Status().CertChanged {
+		t.Fatal("the window is not told to offer the new certificate")
+	}
+	// Accepting it: the old one is forgotten and the gateway restarted.
+	_ = x.cfg.Update(func(c *config.Config) { delete(c.Pins, serial) })
+	if err := x.bridge.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if st := x.bridge.Status(); st.Error != "" || st.CertChanged {
+		t.Fatalf("error not cleared: %+v", st)
+	}
+	c = x.dial()
+	_ = c.c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if _, err := c.r.ReadByte(); err != nil {
+		t.Fatalf("not connected after accepting: %v", err)
+	}
 }
 
 func TestRadioDropClosesClientAndStopIsPrompt(t *testing.T) {

@@ -114,7 +114,7 @@ textarea { font: 12px var(--mono); width: 100%; border: 1px solid #a9a9a9; borde
 </style>
 </head>
 <body>
-<div class="top"><button class="link" id="btnHelp" title="How to connect a device or app">Help</button><button class="link" id="btnSettings" title="Settings">Settings <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
+<div class="top"><button class="link" id="btnAbout" title="About SliceLink">About</button><button class="link" id="btnHelp" title="How to connect a device or app">Help</button><button class="link" id="btnSettings" title="Settings">Settings <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
 
 <div class="offline" id="offline" role="alert" hidden>No internet connection</div>
 
@@ -230,11 +230,6 @@ textarea { font: 12px var(--mono); width: 100%; border: 1px solid #a9a9a9; borde
       <textarea id="allow" rows="4" spellcheck="false" placeholder="192.168.1.50"></textarea>
       <div class="hint">One address or range per line. Client ports have no password, so an allowed device has full control of the radio, including transmit. Never forward these ports from the internet.</div>
     </div>
-    <div class="group">
-      <b>Advanced</b>
-      <button class="btn light" id="btnForget" title="Use this only if you know why the radio's certificate changed, such as new firmware">Forget certificate</button>
-      <label><input id="logTraffic" type="checkbox"> Capture radio commands in the log</label>
-    </div>
     <div class="group"><b>Updates</b><div class="hint" id="aboutLine"></div>
       <button class="btn light" id="btnUpdate">Check for updates</button></div>
   </div>
@@ -244,12 +239,29 @@ textarea { font: 12px var(--mono); width: 100%; border: 1px solid #a9a9a9; borde
   </div>
 </div></div>
 
+<!-- About -->
+<div class="modal" id="aboutDlg"><div class="dlg">
+  <h3>About SliceLink</h3>
+  <div class="content">
+    <div><b id="abVer"></b><br>Connects a Morconi to a remote FlexRadio through SmartLink.</div>
+    <div><b>Authors</b><br>Michael Walker VA3MW and Claude</div>
+    <div><b>Not related to FlexRadio.</b> SliceLink is an independent project. FlexRadio does not make or support it, so please don't contact them about it.</div>
+    <div><b>Problems?</b> Report them as an issue on GitHub. The page is public, so remove serial numbers and network addresses from any log you add.</div>
+    <button class="btn light" id="abIssue">Report a problem on GitHub</button>
+    <button class="btn light" id="abSite">SliceLink web page</button>
+    <div class="hint">Free software under the MIT License, with no warranty. FlexRadio and SmartLink are trademarks of FlexRadio Systems.</div>
+  </div>
+  <div class="foot"><span style="flex:1"></span>
+    <button class="btn" id="abClose" style="flex:0 0 72px">Close</button>
+  </div>
+</div></div>
+
 <!-- Log -->
 <div class="modal" id="logDlg"><div class="dlg">
   <h3>Log</h3>
   <div id="logbar">
     <select id="logLevel">
-      <option value="0">Traffic +</option><option value="1">Debug +</option>
+      <option value="1">Debug +</option>
       <option value="2" selected>Info +</option><option value="3">Warnings +</option><option value="4">Errors</option>
     </select>
     <input id="logFilter" type="text" placeholder="filter" style="width:120px">
@@ -319,10 +331,12 @@ function onStatus(s) {
   let t = g.running ? `<span class="dim">Clients connect to this PC at</span><br><span class="addr">${esc(g.ip)}</span>` : `<span class="dim">Off. Turn on to let local clients reach the radio.</span>`;
   if (g.running && r && !r.tls_port) t += `<div class="err-text">The radio's site needs port forwarding or UPnP for SmartLink.</div>`;
   if (g.error) t += `<div class="err-text">${esc(g.error)}</div>`;
+  if (g.cert_changed) t += `<button class="small" id="btnCert">Accept new certificate</button>`;
   setHTML($("gwTxt"), t);
   renderList(g);
   if (isOpen("portDlg")) portHint();
   $("aboutLine").textContent = `SliceLink ${s.version}`;
+  $("abVer").textContent = `SliceLink ${s.version}`;
 }
 
 function renderList(g) {
@@ -467,6 +481,19 @@ $("hCopy").onclick = () => navigator.clipboard.writeText(helpText().replaceAll("
 $("hCopyIp").onclick = () => navigator.clipboard.writeText(status.client_ip).then(() => toast("IP address copied", true));
 $("hClose").onclick = () => close("helpDlg");
 
+$("gwTxt").onclick = async e => {
+  if (e.target.id !== "btnCert") return;
+  if (!confirm("Accept this radio's new certificate?\n\nDo this only if you know why it changed, such as new firmware or a replaced radio.")) return;
+  try { await call("ForgetCertificate"); toast("Now connect again", true); } catch {}
+  refresh();
+};
+
+// ---------- about ----------
+$("btnAbout").onclick = () => open("aboutDlg");
+$("abClose").onclick = () => close("aboutDlg");
+$("abIssue").onclick = () => runtime.BrowserOpenURL("https://github.com/va3mw/SliceLink/issues");
+$("abSite").onclick = () => runtime.BrowserOpenURL("https://va3mw.github.io/SliceLink/");
+
 // ---------- settings ----------
 $("btnSettings").onclick = async () => {
   await refresh();
@@ -474,25 +501,20 @@ $("btnSettings").onclick = async () => {
   if (c.listen_ip && !status.local_ips.includes(c.listen_ip)) ips.push([c.listen_ip, c.listen_ip + " (not present)"]);
   setOptions($("listenIp"), [["", "Automatic"], ...ips], c.listen_ip);
   $("allow").value = c.allow.join("\n");
-  $("logTraffic").checked = c.log_traffic; $("autoRe").checked = c.auto_reconnect;
-  $("btnForget").disabled = !c.pins[c.radio_serial];
+  $("autoRe").checked = c.auto_reconnect;
   open("setDlg");
 };
 $("setClose").onclick = () => close("setDlg");
 $("setSave").onclick = async () => {
   try {
     await call("SetOptions", { listen_ip: $("listenIp").value,
-      allow: $("allow").value.split(/[\s,]+/), log_traffic: $("logTraffic").checked, auto_reconnect: $("autoRe").checked });
+      allow: $("allow").value.split(/[\s,]+/), auto_reconnect: $("autoRe").checked });
   } catch { return; }
   close("setDlg"); refresh();
 };
 $("btnUpdate").onclick = async () => {
   $("btnUpdate").disabled = true;
   try { const m = await call("CheckForUpdates"); if (m) toast(m, true); } catch {} finally { $("btnUpdate").disabled = false; }
-};
-$("btnForget").onclick = async () => {
-  if (!confirm("Forget this radio's certificate?\n\nDo this only if you know why it changed, such as new firmware or a replaced radio.")) return;
-  await call("ForgetCertificate").catch(() => {}); $("btnForget").disabled = true;
 };
 
 // ---------- log ----------
@@ -548,7 +570,7 @@ document.addEventListener("keydown", e => {
     const r = document.createRange(); r.selectNodeContents($("log"));
     const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
   }
-  if (e.key === "Escape") { cancelSign(); close("portDlg"); close("setDlg"); close("helpDlg"); }
+  if (e.key === "Escape") { cancelSign(); close("portDlg"); close("setDlg"); close("helpDlg"); close("aboutDlg"); }
 });
 
 async function init() {

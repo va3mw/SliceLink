@@ -97,11 +97,13 @@ type Client struct {
 }
 
 type Status struct {
-	Running bool     `json:"running"`
-	IP      string   `json:"ip"`
-	Error   string   `json:"error"`
-	Clients []Client `json:"clients"`
-	Blocked []string `json:"blocked"` // refused in the last few minutes
+	Running bool   `json:"running"`
+	IP      string `json:"ip"`
+	Error   string `json:"error"`
+	// CertChanged is set when Error is about the radio's certificate.
+	CertChanged bool     `json:"cert_changed"`
+	Clients     []Client `json:"clients"`
+	Blocked     []string `json:"blocked"` // refused in the last few minutes
 
 	PortErrors map[int]string `json:"port_errors"` // client ports that could not be opened
 }
@@ -109,7 +111,7 @@ type Status struct {
 func (b *Bridge) Status() Status {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	st := Status{Running: b.ctx != nil, Error: b.err, Clients: []Client{}, Blocked: []string{}, PortErrors: maps.Clone(b.portErr)}
+	st := Status{Running: b.ctx != nil, Error: b.err, CertChanged: b.err == errCertChanged.Error(), Clients: []Client{}, Blocked: []string{}, PortErrors: maps.Clone(b.portErr)}
 	if b.ctx != nil {
 		st.IP = b.ip.String()
 	}

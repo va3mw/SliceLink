@@ -244,8 +244,7 @@ func (a *App) SetOptions(o config.Options) error {
 	if err := a.save(func(c *config.Config) { c.Options = o }); err != nil {
 		return err
 	}
-	a.log.SetTraffic(o.LogTraffic)
-	a.log.Log(logx.Info, "app", "settings: listen on %q, %d allowed client(s), auto reconnect %v, command log %v", o.ListenIP, len(o.Allow), o.AutoReconnect, o.LogTraffic)
+	a.log.Log(logx.Info, "app", "settings: listen on %q, %d allowed client(s), auto reconnect %v", o.ListenIP, len(o.Allow), o.AutoReconnect)
 	if o.AutoReconnect && a.link.Status().State == smartlink.Offline {
 		a.link.Resume()
 	}
@@ -349,11 +348,18 @@ func (a *App) AllowClient(ip string) error {
 
 func (a *App) DisconnectClient(id int) { a.bridge.Kick(id) }
 
-// ForgetCertificate lets the selected radio present a new certificate.
+// ForgetCertificate lets the selected radio present a new certificate. The
+// window offers it only after the radio was refused for a changed one.
 func (a *App) ForgetCertificate() error {
 	s := a.cfg.Get().RadioSerial
 	a.log.Log(logx.Info, "app", "forgot the certificate of radio %s", s)
-	return a.save(func(c *config.Config) { delete(c.Pins, s) })
+	if err := a.save(func(c *config.Config) { delete(c.Pins, s) }); err != nil {
+		return err
+	}
+	if a.cfg.Get().Enabled {
+		return a.restart() // also clears the error
+	}
+	return nil
 }
 
 func (a *App) OpenLogFolder() {

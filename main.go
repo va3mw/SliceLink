@@ -4,6 +4,7 @@ import (
 	"embed"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -19,7 +20,7 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-const version = "0.4.1"
+const version = "0.4.2"
 
 // appID identifies the app when signing in; build.sh sets it.
 var appID string
@@ -27,6 +28,9 @@ var appID string
 // waitPIDFlag is passed to a copy restarted by an update, so it waits for the
 // previous one to exit before starting.
 const waitPIDFlag = "-wait-pid"
+
+// captureFlag records every radio command in the log, for fault finding.
+const captureFlag = "-capture"
 
 func main() {
 	for i, a := range os.Args {
@@ -38,7 +42,7 @@ func main() {
 	}
 	cfg := config.Load()
 	l := logx.New(filepath.Join(config.Dir(), "logs"))
-	l.SetTraffic(cfg.Get().LogTraffic)
+	l.SetTraffic(slices.Contains(os.Args[1:], captureFlag))
 	l.Log(logx.Info, "app", "SliceLink %s starting; settings in %s", version, config.Dir())
 
 	app := NewApp(l, cfg)
