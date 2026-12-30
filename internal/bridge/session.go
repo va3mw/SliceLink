@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
@@ -337,10 +338,15 @@ func (s *session) fromClient(ctx context.Context, ready <-chan struct{}) error {
 		return ctx.Err()
 	}
 	var spill []byte
-	for {
+	for first := true; ; first = false {
 		line, err := readLine(r, &spill)
 		if err != nil {
 			return clientError(err)
+		}
+		// A web page can make a browser on an allowed PC connect here, and
+		// would otherwise get its text to the radio as commands.
+		if first && bytes.Contains(line, []byte(" HTTP/1.")) {
+			return errWebRequest
 		}
 		if s.log.TrafficOn() {
 			s.log.Traffic("> %s", strings.TrimRight(string(line), "\r\n"))
@@ -581,6 +587,7 @@ func (s *session) streamToRadio(b []byte) {
 const stateConnected = "Connected"
 
 var (
+	errWebRequest   = errors.New("refused a web request; this port is only for radio clients")
 	errClientClosed = errors.New("the client disconnected")
 	errClientReset  = errors.New("the client dropped the connection")
 	errClientSilent = errors.New("the client stopped responding (its power or network was lost)")

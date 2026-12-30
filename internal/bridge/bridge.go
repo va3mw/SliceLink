@@ -59,6 +59,7 @@ type Bridge struct {
 	nextID   int
 	blocked  map[netip.Addr]time.Time
 	udpOut   *net.UDPConn
+	udpLocal *net.UDPConn // sends streams to programs on this PC; may be nil
 }
 
 // listener is one open client port.
@@ -184,22 +185,46 @@ func (b *Bridge) start() error {
 		}
 	}
 	run(func() { b.fromClients(ctx, out) })
-	for _, port := range []int{p.Data, p.API} {
-		c, err := listenUDP(ctx, ip, port)
-		if err != nil {
-			b.log.Warn("UDP port %d is in use by another program (SmartSDR or DAX?); transmit audio from clients may not work: %v", port, err)
-			continue
+	var local *net.UDPConn
+	if !ip.IsLoopback() {
+		if local, err = listenUDP(ctx, loopback, p.Stream); err != nil {
+			local, err = listenUDP(ctx, loopback, 0)
 		}
-		run(func() { b.fromClients(ctx, c) })
+		if err != nil {
+			b.log.Warn("cannot send streams to programs on this PC at %s: %v", loopback, err)
+			local = nil
+		} else {
+			run(func() { b.fromClients(ctx, local) })
+		}
+	}
+	for _, port := range []int{p.Data, p.API} {
+		for _, a := range listenOn(ip) {
+			c, err := listenUDP(ctx, a, port)
+			if err != nil {
+				b.log.Warn("UDP port %d on %s is in use by another program (SmartSDR or DAX?); transmit audio from clients may not work: %v", port, a, err)
+				continue
+			}
+			run(func() { b.fromClients(ctx, c) })
+		}
 	}
 
 	b.mu.Lock()
-	b.ctx, b.cancel, b.wg, b.serial, b.ip, b.udpOut = ctx, cancel, wg, cfg.RadioSerial, ip, out
+	b.ctx, b.cancel, b.wg, b.serial, b.ip, b.udpOut, b.udpLocal = ctx, cancel, wg, cfg.RadioSerial, ip, out, local
 	b.ports, b.portErr = map[int]*listener{}, map[int]string{}
 	b.mu.Unlock()
 	b.log.Info("gateway on at %s for radio %s", ip, cfg.RadioSerial)
 	b.ApplyPorts()
 	return nil
+}
+
+// loopback is where programs on this PC can connect, besides the LAN address.
+var loopback = netip.AddrFrom4([4]byte{127, 0, 0, 1})
+
+func listenOn(ip netip.Addr) []netip.Addr {
+	if ip.IsLoopback() {
+		return []netip.Addr{ip}
+	}
+	return []netip.Addr{ip, loopback}
 }
 
 func listenUDP(ctx context.Context, ip netip.Addr, port int) (*net.UDPConn, error) {
@@ -273,11 +298,23 @@ func (b *Bridge) openPort(ctx context.Context, ip netip.Addr, port int) (*listen
 	context.AfterFunc(ctx, func() { tcp.Close() })
 	l.wg.Add(1)
 	go func() { defer l.wg.Done(); b.accept(ctx, &l.wg, tcp, port) }()
+	if !ip.IsLoopback() {
+		// Another program holding the port here must not stop LAN clients.
+		if c, err := net.ListenTCP("tcp4", net.TCPAddrFromAddrPort(netip.AddrPortFrom(loopback, uint16(port)))); err != nil {
+			b.log.Warn("programs on this PC cannot use %s:%d, only %s: %v", loopback, port, ip, err)
+		} else {
+			context.AfterFunc(ctx, func() { c.Close() })
+			l.wg.Add(1)
+			go func() { defer l.wg.Done(); b.accept(ctx, &l.wg, c, port) }()
+		}
+	}
 	// A client may send its UDP registration to the port it connects to. This
 	// fails harmlessly for 4992, which start has already opened.
-	if c, err := listenUDP(ctx, ip, port); err == nil {
-		l.wg.Add(1)
-		go func() { defer l.wg.Done(); b.fromClients(ctx, c) }()
+	for _, a := range listenOn(ip) {
+		if c, err := listenUDP(ctx, a, port); err == nil {
+			l.wg.Add(1)
+			go func() { defer l.wg.Done(); b.fromClients(ctx, c) }()
+		}
 	}
 	return l, nil
 }
@@ -425,7 +462,11 @@ func (b *Bridge) checkPin(serial, fp string) error {
 }
 
 func (b *Bridge) sendStream(p []byte, to netip.AddrPort) error {
-	_, err := b.udpOut.WriteToUDPAddrPort(p, to)
+	c := b.udpOut
+	if to.Addr().IsLoopback() && b.udpLocal != nil {
+		c = b.udpLocal // a socket on the LAN address cannot reach it
+	}
+	_, err := c.WriteToUDPAddrPort(p, to)
 	return err
 }
 
@@ -541,7 +582,7 @@ func PortFree(listenIP string, port int) bool {
 	if err != nil {
 		return true // cannot tell; Start will report it
 	}
-	for _, host := range []string{ip.String(), "0.0.0.0"} {
+	for _, host := range []string{ip.String(), loopback.String(), "0.0.0.0"} {
 		l, err := net.Listen("tcp4", net.JoinHostPort(host, strconv.Itoa(port)))
 		if err != nil {
 			return false

@@ -21,7 +21,7 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-const version = "0.4.5"
+const version = "0.4.6"
 
 // appID identifies the app when signing in; build.sh sets it.
 var appID string

@@ -48,6 +48,7 @@ tested only with a simulated radio. Please report problems in
 ### 2. Turn on the local gateway
 
 Switch on **Local gateway**. It turns green and shows this PC's address.
+Programs on this PC can use that address or `127.0.0.1`.
 
 > **The local gateway must be on, and SliceLink must be running, or nothing can
 > connect.** SliceLink remembers the setting the next time it starts.
@@ -278,16 +279,13 @@ One copy of SliceLink can serve both at the same time. Each needs its own port:
 1. In SliceLink, click **Add...**, enter the name `DXLab` and a free port, for example
    `14992`. The Morconi keeps its own entry on 4992.
 2. In Commander's radio settings, choose the Flex Signature model, then enter the
-   **IP address** SliceLink shows and `14992` as the **IP port**. DXLab describes these
+   **IP address** SliceLink shows (or `127.0.0.1` if DXLab runs on the same PC) and `14992` as the **IP port**. DXLab describes these
    boxes on its [Flex Signature page](https://www.dxlabsuite.com/dxlabwiki/FlexSignature).
 3. SliceLink refuses the first try. Click **Allow** under the client list, then connect
    again.
 
-Use the address SliceLink shows even if DXLab runs on the same PC. `127.0.0.1` does not
-work, because SliceLink listens only on the PC's network address.
-
-> Allowing that address lets any program on that PC use the radio through SliceLink,
-> including transmit.
+> Allowing a PC's address, or `127.0.0.1`, lets any program on that PC use the radio
+> through SliceLink, including transmit.
 
 ### Other apps
 
@@ -331,7 +329,7 @@ client. Lines pass through unchanged, except:
 | `client ip` | Replaces the public address in the reply with the client's LAN address. |
 
 - SliceLink uses the TCP ports in the list, and UDP 4991, 4992 and 4993, on one LAN
-  address. It does not announce itself on the network.
+  address and on `127.0.0.1` for programs on the same PC. It does not announce itself on the network.
 - When a session ends, SliceLink unkeys if needed, sends the radio the `0x04`
   goodbye marker, closes the connection and stops the UDP registration.
 - The sign-in key is encrypted for your Windows user. The radio's certificate is

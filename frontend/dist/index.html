@@ -363,7 +363,7 @@ function onStatus(s) {
   }
 
   $("gwOn").setAttribute("aria-checked", g.running);
-  let t = g.running ? `<span class="dim">Clients connect to this PC at</span><br><span class="addr">${esc(g.ip)}</span>` : `<span class="dim">Off. Turn on to let local clients reach the radio.</span>`;
+  let t = g.running ? `<span class="dim">Clients connect to this PC at</span><br><span class="addr">${esc(g.ip)}</span>${g.ip.startsWith("127.") ? "" : `<br><span class="dim">Apps on this PC can also use 127.0.0.1</span>`}` : `<span class="dim">Off. Turn on to let local clients reach the radio.</span>`;
   if (g.running && r && !r.tls_port) t += `<div class="err-text">The radio's site needs port forwarding or UPnP for SmartLink.</div>`;
   if (g.error) t += `<div class="err-text">${esc(g.error)}</div>`;
   if (g.cert_changed) t += `<button class="small" id="btnCert">Accept new certificate</button>`;
@@ -401,7 +401,7 @@ function renderList(g) {
         ${clients || `<div class="dim">Client: (None)</div>`}</div>
       <div class="pills"${cs.length ? ` style="top:8px;bottom:auto"` : ""}>${pills}</div></div>`;
   }).concat(g.blocked.filter(ip => !status.config.allow.includes(ip)).map(ip => `<div class="item"><div class="tile err">!</div>
-      <div class="body"><div class="name">${esc(ip)}</div><div class="dim">Tried to connect and was refused</div></div>
+      <div class="body"><div class="name">${esc(ip)}${ip.startsWith("127.") ? " (this PC)" : ""}</div><div class="dim">Tried to connect and was refused</div></div>
       <button class="small" data-allow="${esc(ip)}" style="align-self:center">Allow</button></div>`));
   setHTML($("list"), rows.join("") || `<div class="empty">No client ports. Use Add to create one for each device.</div>`);
 }
@@ -410,7 +410,7 @@ $("list").onclick = e => {
   if (kick) return call("DisconnectClient", +kick.dataset.kick).catch(() => {});
   if (allow) {
     const ip = allow.dataset.allow;
-    if (confirm(`Allow ${ip}?\n\nIt will have full control of the radio, including transmit.`)) call("AllowClient", ip).then(refresh, () => {});
+    if (confirm(ip.startsWith("127.") ? `Allow programs on this PC (${ip})?\n\nAny program on this PC will have full control of the radio, including transmit.` : `Allow ${ip}?\n\nIt will have full control of the radio, including transmit.`)) call("AllowClient", ip).then(refresh, () => {});
   } else if (row) { selected = +row.dataset.i; renderList(status.gateway); }
 };
 const refresh = async () => onStatus(await call("GetStatus"));
@@ -503,6 +503,7 @@ const helpFill = () => {
   $("hCopy").hidden = $("hCopyIp").hidden = !ip;
   const others = status.local_ips.filter(x => x !== ip);
   if (others.length) notes.push(`This PC is also on ${others.join(" and ")}. If the device is on one of those networks, change Settings > Listen on first.`);
+  notes.push("An app on this PC can use 127.0.0.1 instead.");
   notes.push("If this PC's address changes, the device's setting has to change too, so reserve the address in your router. Apps that only find radios automatically will not see SliceLink.");
   $("hNote").textContent = notes.join(" ");
   $("hOff").hidden = status.gateway.running;
