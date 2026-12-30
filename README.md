@@ -239,7 +239,11 @@ work, because SliceLink listens only on the PC's network address.
 
 ### Other apps
 
-To any other app, SliceLink is a **raw socket tunnel** to the radio:
+> **Only for applications that connect straight to the radio over the network.** It is
+> not for audio devices, or for programs that can use CAT, DAX or SliceTCI. Use those
+> instead.
+
+To such an app, SliceLink is a **raw socket tunnel** to the radio:
 
 ```
 app  <-- plain TCP socket -->  SliceLink  <-- SmartLink (encrypted) -->  radio
@@ -255,9 +259,8 @@ encryption of its own.
 - **Start of the connection:** wait for the radio's usual `V` (version) and `H` (handle)
   lines before sending commands. They took about 0.3 seconds over SmartLink in our test,
   and can take up to 45 seconds if SliceLink has to retry.
-- **Audio and other streams:** these use UDP beside the socket, as on a local radio. Ask
-  for them with `client udpport`, or by registering over UDP. They arrive from the PC's
-  address, normally from UDP port 4993, and the app sends its own to UDP port 4991.
+- **No sound devices or COM ports:** SliceLink does not create any, so there is nothing
+  to pick in a program's audio or CAT settings.
 - **Not quite raw:** SliceLink handles two commands itself, because SmartLink needs it.
   See [Technical details](#technical-details).
 
