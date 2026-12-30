@@ -240,8 +240,8 @@ work, because SliceLink listens only on the PC's network address.
 ### Other apps
 
 > **Only for applications that connect straight to the radio over the network.** It is
-> not for audio devices, or for programs that can use CAT, DAX or SliceTCI. Use those
-> instead.
+> not for audio devices, or for programs that can use CAT, DAX or
+> [SliceTCI](https://github.com/va3mw/SliceTCI). Use those instead.
 
 To such an app, SliceLink is a **raw socket tunnel** to the radio:
 
